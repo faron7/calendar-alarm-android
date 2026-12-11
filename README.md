@@ -186,4 +186,4 @@ app/src/api/AndroidManifest.xml  ★ 只有接口版会合入：INTERNET 权限
 
 ## 许可
 
-如无特别说明，本仓库暂未指定开源许可证。如需转载、分发或商用，请先联系作者。
+本项目采用 [MIT License](LICENSE) 开源，可自由使用、修改、分发，请保留版权声明。

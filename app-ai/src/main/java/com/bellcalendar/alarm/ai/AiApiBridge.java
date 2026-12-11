@@ -31,13 +31,13 @@ public final class AiApiBridge implements ApiBridge {
     /** 凭证弹窗：一旦上锁必须收起，否则它是独立窗口，会压在遮罩上面 */
     private AlertDialog dialog;
     private Button button;
+    private Activity host;          // bindEntry 时记下；不要从 button.getContext() 取——它可能是 ContextThemeWrapper
     private Runnable onDataChanged;
     private boolean listening;      // 是否已把 lockListener 挂到 ApiLock 上
 
     /** 锁定状态一变就同步按钮文案、屏幕常亮、收起凭证弹窗 */
     private final ApiLock.Listener lockListener = locked -> {
-        Activity host = button == null ? null : (Activity) button.getContext();
-        if (host == null) return;
+        if (host == null || host.isFinishing() || host.isDestroyed()) return;
         syncButton();
         syncKeepScreenOn(host);
         if (locked) dismissDialog();
@@ -52,6 +52,7 @@ public final class AiApiBridge implements ApiBridge {
 
     @Override
     public void bindEntry(Activity host, Button button, View badge, Runnable onDataChanged) {
+        this.host = host;
         this.button = button;
         this.onDataChanged = onDataChanged;
         button.setOnClickListener(v -> showDialog(host));
@@ -94,9 +95,8 @@ public final class AiApiBridge implements ApiBridge {
     // ==================== 按钮与弹窗 ====================
 
     private void syncButton() {
-        if (button == null) return;
-        Activity host = (Activity) button.getContext();
-        if (host == null || host.isFinishing()) return;
+        if (button == null || host == null) return;
+        if (host.isFinishing() || host.isDestroyed()) return;
         ApiServer sv = ApiServer.get(host);
         if (ApiLock.isLocked()) {
             button.setText("● 接口运行中（AI 正在操作，界面已锁定）");

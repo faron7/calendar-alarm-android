@@ -1,0 +1,114 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ============================================================
+//  签名配置：密钥库文件与口令一律不进仓库
+//  读取顺序：keystore.properties（本机，已 gitignore）→ 环境变量 → 都没有则退回 debug 签名
+//  环境变量名：BELL_STANDARD_STOREFILE / BELL_STANDARD_STOREPASSWORD / BELL_STANDARD_KEYALIAS ...
+// ============================================================
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) {
+    ksFile.withInputStream { ksProps.load(it) }
+}
+
+def readSigning = { String name ->
+    def prop = { String k ->
+        def v = ksProps.getProperty(name + '.' + k)
+        if (v == null) {
+            v = System.getenv('BELL_' + name.toUpperCase() + '_' + k.toUpperCase())
+        }
+        return (v == null || v.trim().isEmpty()) ? null : v.trim()
+    }
+    def store = prop('storeFile')
+    if (store == null) return null
+    def f = rootProject.file(store)
+    if (!f.exists()) return null
+    def storePass = prop('storePassword')
+    def alias = prop('keyAlias')
+    if (storePass == null || alias == null) return null
+    def keyPass = prop('keyPassword') ?: storePass
+    return [file: f, storePassword: storePass, alias: alias, keyPassword: keyPass]
+}
+
+def stdSign = readSigning('standard')
+def apiSign = readSigning('api')
+
+android {
+    namespace 'com.bellcalendar.alarm'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bellcalendar.alarm'
+        minSdk 26
+        targetSdk 33
+        versionCode 27
+        versionName '1.03'
+    }
+
+    // 两个版本用两把不同的密钥签名（签名指纹不同，便于区分）。
+    // 开源仓库里不含任何签名材料：密钥库与口令由本机 keystore.properties 提供。
+    signingConfigs {
+        if (stdSign != null) {
+            standard {
+                storeFile stdSign.file
+                storePassword stdSign.storePassword
+                keyAlias stdSign.alias
+                keyPassword stdSign.keyPassword
+            }
+        }
+        if (apiSign != null) {
+            api {
+                storeFile apiSign.file
+                storePassword apiSign.storePassword
+                keyAlias apiSign.alias
+                keyPassword apiSign.keyPassword
+            }
+        }
+    }
+
+    // 两个版本（同一套代码，两个产物）：
+    //   standard → 标准版 Calendar Alarm (Standard Edition)，包名 com.bellcalendar.alarm
+    //   api      → 接口版 Calendar Alarm (Standalone API Service)，包名 com.bellcalendar.alarm.api
+    // 包名不同 → 两个 APK 可以同时装在一台手机上，数据互不干扰
+    flavorDimensions 'edition'
+    productFlavors {
+        standard {
+            dimension 'edition'
+            applicationId 'com.bellcalendar.alarm'
+            buildConfigField 'boolean', 'API_EDITION', 'false'
+            // 没有签名材料时退回 debug 签名：能装机自测，但不能覆盖别人已发布的正式包
+            signingConfig stdSign != null ? signingConfigs.standard : signingConfigs.debug
+        }
+        api {
+            dimension 'edition'
+            applicationId 'com.bellcalendar.alarm.api'
+            buildConfigField 'boolean', 'API_EDITION', 'true'
+            signingConfig apiSign != null ? signingConfigs.api : signingConfigs.debug
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'com.google.android.material:material:1.12.0'
+}

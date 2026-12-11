@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 前景：白色日历纸 + 红色闹钟侧影（关键元素收在中心安全区内） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 日历纸（白色圆角矩形，居中偏上） -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,32 L78,32 A5,5 0 0 1 83,37 L83,79 A5,5 0 0 1 78,84 L30,84 A5,5 0 0 1 25,79 L25,37 A5,5 0 0 1 30,32 Z" />
+
+    <!-- 日历顶部红色装订条 -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M25,37 A5,5 0 0 1 30,32 L78,32 A5,5 0 0 1 83,37 L83,44 L25,44 Z" />
+
+    <!-- 两枚装订环（红色） -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M39,29 L44,29 L44,37 L39,37 Z M64,29 L69,29 L69,37 L64,37 Z" />
+
+    <!-- 闹钟侧影（红色）：双铃 + 提手 + 钟体 + 指针 + 钟脚 -->
+    <!-- 左铃 -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M36,55 C36,49 41,46 45,49 L45,55 Z" />
+    <!-- 右铃 -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M72,55 C72,49 67,46 63,49 L63,55 Z" />
+    <!-- 提手 -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M52,47 C52,43 56,43 56,47 L56,49 L52,49 Z" />
+    <!-- 钟体（红色圆盘） -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M54,53 A13,13 0 1 1 53.99,53 Z" />
+    <!-- 表盘（白色，形成闹钟侧影层次） -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,57 A9,9 0 1 1 53.99,57 Z" />
+    <!-- 指针（红色：时针 + 分针） -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M53,61 L55,61 L55,52 L53,52 Z M54,59 L60.5,59 L60.5,60.6 L54,60.6 Z" />
+    <!-- 钟脚（红色） -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M44,65 L49,62 L51,64 L46,67 Z M64,65 L59,62 L57,64 L62,67 Z" />
+
+</vector>

@@ -1,0 +1,55 @@
+# ============================================================
+#  日历闹钟 · 不入库清单
+#  规则：凡是「本机独有」或「可重新生成」的东西，一律不提交。
+#  注意：.gitignore 不支持行尾注释，# 必须单独成行。
+# ============================================================
+
+# ---------- 签名与密钥（绝对不能提交）----------
+*.jks
+*.keystore
+
+# ---------- 本机配置 ----------
+# local.properties 里是本机 Android SDK 的绝对路径
+local.properties
+# keystore.properties / local.bat 里是本机签名密码与工具链路径
+keystore.properties
+local.bat
+
+# ---------- 构建产物 ----------
+build/
+.gradle/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# ---------- IDE ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---------- 打包好的成品 / 历史版本存档 ----------
+Calendar Alarm*.apk
+日历闹钟-v*.apk
+日历闹钟-v*.zip
+test app/
+
+# ---------- 临时文件与日志 ----------
+*.log
+build_log.txt
+*.bak
+*.bak[0-9]*
+*.bak[0-9][0-9]*
+*.tmp
+*.swp
+
+# ---------- 本机工作记忆（不属于工程）----------
+.workbuddy/

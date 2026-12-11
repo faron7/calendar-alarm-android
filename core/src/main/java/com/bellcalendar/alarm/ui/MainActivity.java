@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnImport).setOnClickListener(v ->
                 startActivity(new Intent(this, ImportActivity.class)));
         findViewById(R.id.btnSettings).setOnClickListener(v -> showSettings());
+        findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
         findViewById(R.id.btnKeepAlive).setOnClickListener(v -> showCalendarHostGuide());
         findViewById(R.id.btnWidgetTip).setOnClickListener(v ->
                 Toast.makeText(this, "长按桌面空白处 → 添加「日历闹钟」小组件，可看到下一条提醒",
@@ -292,6 +293,32 @@ public class MainActivity extends AppCompatActivity {
             return "v" + pi.versionName + "（" + pi.versionCode + "）";
         } catch (Exception e) {
             return "未知";
+        }
+    }
+
+    // ==================== 关于：作者 / 项目主页 / 联系方式 ====================
+
+    private static final String PROJECT_URL = "https://github.com/faron7/calendar-alarm-android";
+
+    /** 顶部「i」按钮：作者信息、项目地址、联系方式、版本号 */
+    private void showAbout() {
+        View box = getLayoutInflater().inflate(R.layout.dialog_about, null);
+        ((TextView) box.findViewById(R.id.tvAboutVer)).setText(versionText());
+        // 点地址直接跳浏览器。本地版没有 INTERNET 权限也能开——那是浏览器在联网，不是本应用。
+        box.findViewById(R.id.tvAboutGithub).setOnClickListener(v -> openProjectPage());
+
+        new AlertDialog.Builder(this)
+                .setView(box)
+                .setPositiveButton("打开项目主页", (d, w) -> openProjectPage())
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void openProjectPage() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PROJECT_URL)));
+        } catch (Exception e) {
+            Toast.makeText(this, "没有找到可用的浏览器\n" + PROJECT_URL, Toast.LENGTH_LONG).show();
         }
     }
 

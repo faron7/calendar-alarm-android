@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bell_red">#FFE53935</color>
+    <color name="bell_orange">#FFFF8F00</color>
+    <color name="bell_dark">#FF263238</color>
+    <color name="bell_white">#FFFFFFFF</color>
+    <color name="bell_ring_bg">#FFD32F2F</color>
+</resources>

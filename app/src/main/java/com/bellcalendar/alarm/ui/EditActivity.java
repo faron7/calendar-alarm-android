@@ -1,0 +1,552 @@
+package com.bellcalendar.alarm.ui;
+
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bellcalendar.alarm.R;
+import com.bellcalendar.alarm.api.ApiLock;
+import com.bellcalendar.alarm.util.AlarmScheduler;
+import com.bellcalendar.alarm.util.AlarmStore;
+import com.bellcalendar.alarm.util.SystemCalendarUtil;
+
+import androidx.core.app.ActivityCompat;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 新建/编辑提醒：定死日期时间，贪睡间隔/次数、铃声、振动可配；
+ * 勾选「每月循环」后，每月同一天同一时间重复响（本地闹钟 + 系统日历双通道）。
+ */
+public class EditActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ID = "alarm_id";
+
+    private AlarmStore.Alarm alarm;
+    private EditText etTitle, etNote;
+    private Button btnSnooze, btnRingtone;
+    private CheckBox cbVibrate, cbActive, cbMonthly;
+    private Button btnReset;
+    private TextView tvPageTitle;
+    private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
+    private boolean isNew;   // true=新建页（只显示重置），false=编辑页（显示删除）
+    private Spinner spSnooze, spSnoozeTimes;
+    private String ringUri = "";
+    private ApiLockOverlay lockOverlay;      // 接口版：AI 操作中盖在本页上的遮罩
+    private String openedFingerprint = "";   // 打开本页时的提醒快照，用于发现「保存前被 AI 改过」
+
+    private static final int REQ_RINGTONE = 2001;
+    private static final int REQ_EXACT = 2002;
+    private static final int REQ_CALENDAR_WRITE = 2003;
+
+    // 贪睡间隔：0=从不（只响一次）
+    private final int[] snoozeOpts = {0, 5, 10, 15, 30, 60};
+    // 贪睡次数：0=从不，1~5
+    private final int[] snoozeTimesOpts = {0, 1, 2, 3, 4, 5};
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_edit);
+        lockOverlay = ApiLockOverlay.attach(this);   // 接口版：AI 操作期间锁定本页（标准版为空壳）
+
+        long id = getIntent().getLongExtra(EXTRA_ID, -1);
+        alarm = (id > 0) ? AlarmStore.get(this, id) : null;
+        isNew = (alarm == null);   // 新建页 vs 编辑页
+        if (alarm == null) {
+            alarm = new AlarmStore.Alarm(0, "", 0L, "", 0, 0, "", true, true);
+        } else {
+            ringUri = alarm.ringUri == null ? "" : alarm.ringUri;
+            openedFingerprint = fingerprint(alarm);   // 记下打开时的样子
+        }
+
+        etTitle = findViewById(R.id.etTitle);
+        etNote = findViewById(R.id.etNote);
+        timeRows = findViewById(R.id.timeRows);
+        btnSnooze = findViewById(R.id.btnSnooze);
+        btnRingtone = findViewById(R.id.btnRingtone);
+        cbVibrate = findViewById(R.id.cbVibrate);
+        cbActive = findViewById(R.id.cbActive);
+        cbMonthly = findViewById(R.id.cbMonthly);
+        spSnooze = findViewById(R.id.spSnooze);
+        spSnoozeTimes = findViewById(R.id.spSnoozeTimes);
+        btnReset = findViewById(R.id.btnReset);
+        tvPageTitle = findViewById(R.id.tvPageTitle);
+
+        // 新建页：只显示「重置」（没有旧数据可删）；编辑页：只显示「删除」
+        findViewById(R.id.btnDelete).setVisibility(isNew ? View.GONE : View.VISIBLE);
+        btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
+        tvPageTitle.setText(isNew ? "新建提醒" : "编辑提醒");
+        // 新建页：一条时间都不显示（Alarm 构造函数会把 triggerAt=0 塞进列表，这里必须传 null）
+        seedTimeRows(isNew ? null : alarm.triggerAtList);
+
+        etTitle.setText(alarm.title == null ? "" : alarm.title);
+        etNote.setText(alarm.note == null ? "" : alarm.note);
+        cbVibrate.setChecked(alarm.vibrate);
+        cbActive.setChecked(alarm.active);
+        cbMonthly.setChecked(alarm.monthly);
+        btnRingtone.setText((ringUri.isEmpty() ? "系统默认闹铃" : "已选铃声（点我换）"));
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, snoozeLabels());
+        spSnooze.setAdapter(adapter);
+        spSnooze.setSelection(indexOf(snoozeOpts, alarm.snoozeMin));
+
+        ArrayAdapter<String> timesAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, snoozeTimesLabels());
+        spSnoozeTimes.setAdapter(timesAdapter);
+        spSnoozeTimes.setSelection(indexOf(snoozeTimesOpts, alarm.snoozeTimes));
+
+        btnSnooze.setOnClickListener(v -> Toast.makeText(this,
+                "间隔和次数都选「从不」则只响一次；否则按间隔再响指定的次数",
+                Toast.LENGTH_SHORT).show());
+
+        // ★ 联动（整体策略）：间隔和次数必须同为「从不」或同为「非从不」。
+        //   任一个选「从不」→ 另一个强制回「从不」；任一个选非「从不」→ 另一个若为「从不」则补默认值。
+        spSnooze.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                if (pos == 0) {
+                    spSnoozeTimes.setSelection(0);               // 间隔从不 → 次数也从不
+                } else if (spSnoozeTimes.getSelectedItemPosition() == 0) {
+                    spSnoozeTimes.setSelection(1);                // 间隔非从不 → 次数至少 1
+                }
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        spSnoozeTimes.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                if (pos == 0) {
+                    spSnooze.setSelection(0);                     // 次数从不 → 间隔也从不
+                } else if (spSnooze.getSelectedItemPosition() == 0) {
+                    spSnooze.setSelection(2);                     // 次数非从不 → 间隔回默认 10 分钟
+                }
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        btnRingtone.setOnClickListener(v -> pickRingtone());
+        findViewById(R.id.btnSave).setOnClickListener(v -> save());
+        findViewById(R.id.btnDelete).setOnClickListener(v -> confirmDelete());
+        btnReset.setOnClickListener(v -> confirmReset());
+        findViewById(R.id.btnAddTime).setOnClickListener(v -> pickDateTimeForNew());
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (lockOverlay != null) {
+            lockOverlay.detach();
+            lockOverlay = null;
+        }
+        super.onDestroy();
+    }
+
+    /** AI 正在通过接口操作时不许退回列表（退了接口即失效，AI 的操作会中断） */
+    @Override
+    public void onBackPressed() {
+        if (ApiLockGuard.blockBack(this)) return;
+        super.onBackPressed();
+    }
+
+    /** 提醒的状态指纹：标题/备注/时间/循环/贪睡/铃声，用来判断「打开本页后是否被 AI 改过」 */
+    private static String fingerprint(AlarmStore.Alarm a) {
+        if (a == null) return "";
+        StringBuilder b = new StringBuilder();
+        b.append(a.title == null ? "" : a.title).append('|')
+                .append(a.note == null ? "" : a.note).append('|')
+                .append(a.monthly ? 1 : 0).append('|')
+                .append(a.active ? 1 : 0).append('|')
+                .append(a.snoozeMin).append('|')
+                .append(a.snoozeTimes).append('|')
+                .append(a.vibrate ? 1 : 0).append('|')
+                .append(a.ringUri == null ? "" : a.ringUri).append('|');
+        if (a.triggerAtList != null) {
+            for (Long t : a.triggerAtList) b.append(t).append(',');
+        }
+        return b.toString();
+    }
+
+    /** 回填已有提醒的时间行；新建页默认一行都不显示；0/非法时间一律过滤（不会出现 1970） */
+    private void seedTimeRows(List<Long> times) {
+        timeRows.removeAllViews();
+        if (times == null || times.isEmpty()) return;
+        for (Long t : times) {
+            if (t == null || t <= 0) continue;
+            addTimeRow(t);
+        }
+    }
+
+    private String[] snoozeLabels() {
+        String[] labels = new String[snoozeOpts.length];
+        for (int i = 0; i < snoozeOpts.length; i++) {
+            labels[i] = snoozeOpts[i] == 0 ? "从不（只响一次）" : snoozeOpts[i] + " 分钟";
+        }
+        return labels;
+    }
+
+    private String[] snoozeTimesLabels() {
+        String[] labels = new String[snoozeTimesOpts.length];
+        for (int i = 0; i < snoozeTimesOpts.length; i++) {
+            labels[i] = snoozeTimesOpts[i] == 0 ? "从不（只响一次）" : snoozeTimesOpts[i] + " 次";
+        }
+        return labels;
+    }
+
+    private int indexOf(int[] arr, int v) {
+        for (int i = 0; i < arr.length; i++) if (arr[i] == v) return i;
+        return 0;
+    }
+
+    /** 添加一个提醒时间行（最多 5 行）：整行显示年月日时分，短按编辑，长按删除 */
+    private void addTimeRow(long t) {
+        if (t <= 0) return;   // 兜底：0/非法时间不显示行（避免 1970-01-01 这种占位值）
+        if (timeRows.getChildCount() >= 5) {
+            Toast.makeText(this, "最多 5 个提醒时间", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 用固定样式的 XML 行（深色文字 + 浅灰底），不依赖主题里 Button 的默认样式
+        View row = getLayoutInflater().inflate(R.layout.item_time_row, timeRows, false);
+        TextView tvTime = row.findViewById(R.id.tvRowTime);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        row.setLayoutParams(lp);
+
+        row.setTag(t);
+        tvTime.setText(fmtFull(t));
+
+        // 短按整行 → 弹日期时间选择器改这一行
+        row.setOnClickListener(v -> pickDateTimeForRow(row));
+
+        // 长按整行 → 弹确认框删除
+        row.setOnLongClickListener(v -> {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("删除这个提醒时间？")
+                    .setMessage("「" + fmtFull((Long) row.getTag()) + "」将从这条提醒中移除。")
+                    .setPositiveButton("删除", (d, w) -> {
+                        timeRows.removeView(row);
+                        Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+            return true;
+        });
+
+        timeRows.addView(row);
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
+    }
+
+    /** 点「+」：弹日期选择 → 时间选择 → 加一行 */
+    private void pickDateTimeForNew() {
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.DAY_OF_YEAR, 1);
+        c.set(Calendar.HOUR_OF_DAY, 9);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        new DatePickerDialog(this, (view, y, m, d) -> {
+            Calendar c2 = Calendar.getInstance();
+            c2.set(Calendar.YEAR, y);
+            c2.set(Calendar.MONTH, m);
+            c2.set(Calendar.DAY_OF_MONTH, d);
+            new TimePickerDialog(EditActivity.this, (v2, hour, min) -> {
+                c2.set(Calendar.HOUR_OF_DAY, hour);
+                c2.set(Calendar.MINUTE, min);
+                c2.set(Calendar.SECOND, 0);
+                addTimeRow(c2.getTimeInMillis());
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    /** 点某行时间 → 弹日期时间选择器，改该行 */
+    private void pickDateTimeForRow(View row) {
+        long t = (Long) row.getTag();
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t);
+        new DatePickerDialog(this, (view, y, m, d) -> {
+            Calendar c2 = Calendar.getInstance();
+            c2.set(Calendar.YEAR, y);
+            c2.set(Calendar.MONTH, m);
+            c2.set(Calendar.DAY_OF_MONTH, d);
+            new TimePickerDialog(EditActivity.this, (v2, hour, min) -> {
+                c2.set(Calendar.HOUR_OF_DAY, hour);
+                c2.set(Calendar.MINUTE, min);
+                c2.set(Calendar.SECOND, 0);
+                long nt = c2.getTimeInMillis();
+                row.setTag(nt);
+                TextView tv = row.findViewById(R.id.tvRowTime);
+                tv.setText(fmtFull(nt));
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    /** 时间行显示：2026-12-12 09:00（年月日 时分） */
+    private String fmtFull(long ms) {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date(ms));
+    }
+
+    private void pickRingtone() {
+        Intent i = RingtonePickerHelper.create(this);
+        i.putExtra(RingtonePickerHelper.EXTRA_RINGTONE_TYPE, RingtonePickerHelper.TYPE_ALARM);
+        i.putExtra(RingtonePickerHelper.EXTRA_RINGTONE_EXISTING_URI,
+                ringUri.isEmpty() ? null : Uri.parse(ringUri));
+        startActivityForResult(i, REQ_RINGTONE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_RINGTONE && resultCode == RESULT_OK && data != null) {
+            Uri u = data.getParcelableExtra(RingtonePickerHelper.EXTRA_RINGTONE_PICKED_URI);
+            ringUri = (u == null) ? "" : u.toString();
+            btnRingtone.setText(ringUri.isEmpty() ? "系统默认闹铃" : "已选铃声（点我换）");
+        }
+    }
+
+    private void save() {
+        // ============ 校验 1：事项名称必填 ============
+        String title = etTitle.getText().toString().trim();
+        if (TextUtils.isEmpty(title)) {
+            etTitle.requestFocus();
+            Toast.makeText(this, "请填写事项名称", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (title.length() > 30) {
+            etTitle.requestFocus();
+            Toast.makeText(this, "事项名称最多 30 个字", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // ============ 校验 2：至少一个提醒时间 ============
+        List<Long> times = new ArrayList<>();
+        for (int i = 0; i < timeRows.getChildCount(); i++) {
+            Object tag = timeRows.getChildAt(i).getTag();
+            if (tag instanceof Long) times.add((Long) tag);
+        }
+        if (times.isEmpty()) {
+            Toast.makeText(this, "请至少添加一个提醒时间（点下方「+ 添加提醒时间」）",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // ============ 校验 3：提醒时间不能重复 ============
+        java.util.HashSet<Long> seen = new java.util.HashSet<>();
+        for (Long t : times) {
+            if (!seen.add(t)) {
+                Toast.makeText(this, "有重复的提醒时间，请修改或长按删除重复项",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+
+        // ============ 校验 4：数量上限（兜底，正常加不到第 6 行） ============
+        if (times.size() > 5) {
+            Toast.makeText(this, "最多只能设 5 个提醒时间", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // ============ 校验 5：AI 正在通过接口操作 → 手机端不许写（防同时改） ============
+        if (ApiLock.isLocked()) {
+            Toast.makeText(this, "AI 正在通过接口修改日程，手机端暂时锁定。\n"
+                    + "等它完成（或点遮罩上的「结束 AI 会话」）再保存", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // ============ 校验 6：打开本页后这条被 AI 改过/删过（防覆盖） ============
+        if (!isNew && alarm.id > 0) {
+            AlarmStore.Alarm fresh = AlarmStore.get(this, alarm.id);
+            if (fresh == null) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("这条提醒已被删除")
+                        .setMessage("你编辑期间，接口（AI）把这条提醒删掉了。\n\n"
+                                + "继续保存会按你现在的填写重新建一条。")
+                        .setPositiveButton("重新建一条", (d, w) -> doSave(title, times))
+                        .setNegativeButton("放弃", (d, w) -> finish())
+                        .show();
+                return;
+            }
+            if (!openedFingerprint.equals(fingerprint(fresh))) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("这条提醒刚被 AI 改过")
+                        .setMessage("打开本页之后，接口（AI）修改了这条提醒。\n\n"
+                                + "继续保存会用你现在的填写覆盖 AI 的改动；想先看 AI 改了什么，就放弃并返回列表。")
+                        .setPositiveButton("用我的内容覆盖", (d, w) -> doSave(title, times))
+                        .setNegativeButton("放弃保存", null)
+                        .show();
+                return;
+            }
+        }
+
+        doSave(title, times);
+    }
+
+    /** 校验全部通过后真正落库：闹钟 + 系统日历 + 小组件三通道一起更新 */
+    private void doSave(String title, List<Long> times) {
+        alarm.title = title;
+        alarm.note = etNote.getText().toString().trim();
+        alarm.triggerAtList = times;
+        alarm.triggerAt = times.get(0);
+        int snoozeMin = snoozeOpts[spSnooze.getSelectedItemPosition()];
+        int snoozeTimes = snoozeTimesOpts[spSnoozeTimes.getSelectedItemPosition()];
+        // 联动兜底：有一个是「从不」，两个都得是「从不」（只响一次）
+        if (snoozeMin == 0 || snoozeTimes == 0) {
+            snoozeMin = 0;
+            snoozeTimes = 0;
+        }
+        alarm.snoozeMin = snoozeMin;
+        alarm.snoozeTimes = snoozeTimes;
+        alarm.ringUri = ringUri;
+        alarm.vibrate = cbVibrate.isChecked();
+        alarm.active = cbActive.isChecked();
+        alarm.monthly = cbMonthly.isChecked();
+        alarm.completed = false;
+
+        // 过去的时间逐个顺延：每月重复 → 下个月同一天；否则 → 明天
+        long now = System.currentTimeMillis();
+        boolean shifted = false;
+        List<Long> fixed = new ArrayList<>();
+        for (Long t : alarm.triggerAtList) {
+            if (t < now) {
+                shifted = true;
+                Calendar c = Calendar.getInstance();
+                c.setTimeInMillis(t);
+                if (alarm.monthly) c.add(Calendar.MONTH, 1);
+                else c.add(Calendar.DAY_OF_YEAR, 1);
+                fixed.add(c.getTimeInMillis());
+            } else {
+                fixed.add(t);
+            }
+        }
+        alarm.triggerAtList = fixed;
+        // 兼容字段取「下一条要到的时间」：多个时间是按录入顺序存的，不保证升序
+        alarm.triggerAt = fixed.isEmpty() ? now : AlarmStore.nextTriggerAt(alarm, now);
+        if (shifted) {
+            Toast.makeText(this, alarm.monthly
+                    ? "有过去的时间，已顺延到下个月（每月循环）"
+                    : "有过去的时间，已顺延到明天", Toast.LENGTH_LONG).show();
+        }
+
+        // Android 12+ 精确闹钟权限
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !AlarmScheduler.canExact(this)) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("需要精确闹钟权限")
+                    .setMessage("系统闹钟必须走精确闹钟通道才能到点响，请在设置里允许「日历闹钟」使用精确闹钟。")
+                    .setPositiveButton("去设置", (d, w) -> AlarmScheduler.openExactSettings(this))
+                    .setNegativeButton("先不设", null)
+                    .show();
+            return;
+        }
+
+        // 有日历写权限就同步到系统日历（更新时先删旧事件）；无权限也不阻塞本地保存
+        String oldIds = alarm.calEventIds;
+        if (SystemCalendarUtil.hasWritePermission(this)) {
+            alarm.calEventIds = SystemCalendarUtil.updateAlarm(this, alarm, oldIds);
+        } else {
+            // 首次保存，申请写日历权限；授权回调里补写系统日历
+            ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.WRITE_CALENDAR},
+                    REQ_CALENDAR_WRITE);
+        }
+
+        AlarmStore.save(this, alarm);
+        if (alarm.active) {
+            AlarmScheduler.schedule(this, alarm);
+        } else {
+            AlarmScheduler.cancel(this, alarm.id);
+            SystemCalendarUtil.deleteForAlarm(this, alarm);
+            alarm.calEventIds = "";
+            AlarmStore.save(this, alarm);
+        }
+        Toast.makeText(this, "已保存：" + fmtFull(alarm.triggerAt)
+                        + (alarm.calEventIds.isEmpty() ? "\n（未授权日历，关APP后可能不响）" : "\n（已同步系统日历，关APP也响）"),
+                Toast.LENGTH_LONG).show();
+        com.bellcalendar.alarm.widget.AlarmWidget.updateAll(this);
+        setResult(RESULT_OK);
+        finish();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+        super.onRequestPermissionsResult(code, p, g);
+        if (code == REQ_CALENDAR_WRITE && g.length > 0
+                && g[0] == PackageManager.PERMISSION_GRANTED) {
+            // 用户刚授权，把这条提醒补写进系统日历
+            String ids = SystemCalendarUtil.writeAlarm(this, alarm);
+            alarm.calEventIds = ids;
+            AlarmStore.save(this, alarm);
+            com.bellcalendar.alarm.widget.AlarmWidget.updateAll(this);
+        }
+    }
+
+    /** 编辑页「删除」：弹确认框，确认后才真正删除 */
+    private void confirmDelete() {
+        if (ApiLock.isLocked()) {
+            Toast.makeText(this, "AI 正在通过接口操作，手机端暂时锁定，稍后再删",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("删除这条提醒？")
+                .setMessage("删除后系统日历里的对应日程也会一并删除，不可恢复。")
+                .setPositiveButton("删除", (d, w) -> {
+                    if (alarm.id > 0) {
+                        AlarmScheduler.cancel(this, alarm.id);
+                        SystemCalendarUtil.deleteForAlarm(this, alarm);
+                        AlarmStore.delete(this, alarm.id);
+                    }
+                    com.bellcalendar.alarm.widget.AlarmWidget.updateAll(this);
+                    setResult(RESULT_OK);
+                    finish();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /** 新建页「重置」：弹确认框，确认后把所有字段清回默认值 */
+    private void confirmReset() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("重置表单？")
+                .setMessage("名称、备注、时间、贪睡、铃声等全部清回默认值。")
+                .setPositiveButton("重置", (d, w) -> {
+                    etTitle.setText("");
+                    etNote.setText("");
+                    seedTimeRows(null);   // 清空所有时间行
+                    spSnooze.setSelection(0);          // 间隔：从不
+                    spSnoozeTimes.setSelection(0);     // 次数：从不
+                    cbVibrate.setChecked(true);
+                    cbActive.setChecked(true);
+                    cbMonthly.setChecked(false);
+                    ringUri = "";
+                    btnRingtone.setText("系统默认闹铃");
+                    Toast.makeText(this, "已重置", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+}

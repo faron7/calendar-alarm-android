@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AI 通过接口操作日程时覆盖在界面上的遮罩层（接口版专用，标准版不加载）。
+  整层吃掉触摸事件 → 手机端在 AI 操作期间不可点、不可改，避免两边同时写数据。
+  真正显示/隐藏由 ui/ApiLockOverlay 控制。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/apiLockOverlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#E6101722"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:visibility="gone">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/bg_api_lock_card"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <!-- AI 徽章（呼吸闪烁在代码里控制） -->
+            <TextView
+                android:id="@+id/tvLockBadge"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/bg_api_lock_badge"
+                android:gravity="center"
+                android:text="AI"
+                android:textColor="#FF1565C0"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="AI 正在操作日程"
+                android:textColor="#FF1A2233"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:text="手机端已临时锁定，避免与 AI 同时修改产生冲突\n此期间提醒仍会照常响铃"
+                android:textColor="#FF78909C"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:background="#FFEEF2F6" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="最近操作"
+                android:textColor="#FF90A4AE"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvLockAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="AI 正在读取提醒列表"
+                android:textColor="#FF1565C0"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLockTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text=""
+                android:textColor="#FF90A4AE"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvLockHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2dp"
+                android:text="AI 停止请求后 60 秒会自动解锁"
+                android:textColor="#FF78909C"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnApiUnlock"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="#FF1565C0"
+                android:text="结束 AI 会话，恢复手机操作"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="请保持本页面在前台（别切走、别锁屏），接口才有效"
+                android:textColor="#FFB0BEC5"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

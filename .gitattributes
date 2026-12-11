@@ -1,0 +1,14 @@
+# 统一换行符，避免 Windows/Linux 协作时整片 diff
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF + GBK，交给 git 原样保存，禁止转换
+*.bat -text
+*.bat.example -text
+*.cmd -text
+
+# 二进制
+*.png binary
+*.jpg binary
+*.webp binary
+*.jks binary
+*.keystore binary

@@ -7,7 +7,7 @@ rem  本机工具链路径放在 local.bat（已被 .gitignore 排除），
 rem  没有 local.bat 时使用环境变量 / PATH 里的 gradle
 rem ============================================================
 setlocal
-set VER=1.03
+set VER=1.04
 if exist "%~dp0local.bat" call "%~dp0local.bat"
 if not defined GRADLE set "GRADLE=gradle.bat"
 if not defined GHOME set "GHOME=%USERPROFILE%\.gradle"

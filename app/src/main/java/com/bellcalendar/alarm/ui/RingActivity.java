@@ -84,7 +84,9 @@ public class RingActivity extends Activity {
         tvNote.setText(alarm.note == null || alarm.note.isEmpty()
                 ? getString(R.string.ring_note_default) : alarm.note);
         SimpleDateFormat df = new SimpleDateFormat("HH:mm", Locale.CHINA);
-        tvNote.append("（" + df.format(alarm.triggerAt) + "）");
+        // 显示「本次响的时间」而不是 triggerAt：多时间提醒里 triggerAt 只是兼容字段，
+        // 补响时它可能指向别的日期，写出来会误导（08:00 的铃显示 20:00）。
+        tvNote.append("（" + df.format(firedTime > 0 ? firedTime : alarm.triggerAt) + "）");
 
         if (DndUtil.isDndNow(this)) {
             tvDnd.setVisibility(View.VISIBLE);
@@ -110,7 +112,18 @@ public class RingActivity extends Activity {
         dismissed = true;
         h.removeCallbacks(tick);
         // 多时间提醒：移除本次到点的时间；全部响完才标记完成
-        alarm.triggerAtList.remove(firedTime);
+        boolean removed = alarm.triggerAtList.remove((Long) firedTime);
+        if (!removed) {
+            // 兜底：补响（过期提醒在启动时补弹）等路径可能没带 EXTRA_AT，
+            // settledTime 落到了「当前时刻」，列表里根本没有这一项。
+            // 这时移除「最近的已过时间」，否则这一条永远不 completed，每次开 APP 都会再弹。
+            long now = System.currentTimeMillis();
+            long pick = Long.MIN_VALUE;
+            for (Long t : alarm.triggerAtList) {
+                if (t != null && t <= now && t > pick) pick = t;
+            }
+            if (pick != Long.MIN_VALUE) alarm.triggerAtList.remove((Long) pick);
+        }
         if (alarm.triggerAtList.isEmpty()) {
             alarm.triggerAt = 0;
             alarm.completed = true;

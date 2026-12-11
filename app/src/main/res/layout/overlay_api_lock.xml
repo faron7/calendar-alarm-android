@@ -14,10 +14,15 @@
     android:focusableInTouchMode="true"
     android:visibility="gone">
 
+    <!--
+      卡片高度必须 wrap_content + 垂直居中：
+      以前这里用 height=match_parent + fillViewport=true，fillViewport 会把子 View 拉到整屏高，
+      卡片变成一大片白（下半截全是空白）。改回 wrap_content，屏幕太矮时仍可滚动。
+    -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:scrollbars="none">
 
         <LinearLayout

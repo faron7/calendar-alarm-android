@@ -111,7 +111,7 @@ public class SystemCalendarUtil {
             int total = a.monthly ? 1 : 1 + times;
             for (int i = 0; i < total; i++) {
                 long start = base + (long) i * a.snoozeMin * 60000L;
-                long end = start + 15 * 60000L;
+                long end = start + 30 * 60000L;   // 日程时长：开始时间往后 30 分钟（单次与每月循环通用）
                 ContentValues ev = new ContentValues();
                 ev.put(CalendarContract.Events.CALENDAR_ID, calId);
                 ev.put(CalendarContract.Events.TITLE, TAG_PREFIX + title + (ri > 0 ? "（时间" + (ri + 1) + "）" : "") + (i > 0 ? "（再响" + i + "）" : ""));

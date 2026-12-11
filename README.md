@@ -5,6 +5,8 @@
 一个**不联网也能用**的 Android 提醒 / 闹钟应用。纯原生 Java 实现，只依赖 AndroidX 与 Material，
 没有广告、没有统计 SDK、没有账号体系，日程数据全部保存在手机本地。
 
+> 作者：[faron7](https://github.com/faron7) · QQ 2241214 · 项目主页：https://github.com/faron7/calendar-alarm-android
+
 除了日常的「一次性提醒 + 每月循环 + 多个提醒时间」，还额外提供一个可选的
 **局域网 API 版本**：手动开启后，同一 WiFi 下运行在电脑上的 AI 助手可以通过 HTTP 接口
 直接增删改日程，改完手机照常到点响铃。
@@ -48,7 +50,7 @@
 | | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 文件名 | `BellCalendar-Local-v1.05.apk` | `BellCalendar-AI-v1.05.apk` |
+| APK 文件名 | `BellCalendar-Local-v1.06.apk` | `BellCalendar-AI-v1.06.apk` |
 | Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
 | 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（只监听局域网端口，不主动外连） |
@@ -108,56 +110,6 @@ api.keyPassword=******
 ```
 
 `gradle/signing.gradle` 的读取顺序是：`keystore.properties` → 同名环境变量
-（`BELL_STANDARD_STOREFILE` 等）→ 都没有则退回 debug 签名（能装机自测，但不能覆盖正式包）。
-
-## 构建
-
-**环境**
-
-- JDK 17 或更高（AGP 8.7 要求）
-- Android SDK Platform 34、Build-Tools 34.0.0
-- Gradle 8.7+（仓库里带了 wrapper，也可以直接用系统 gradle）
-
-**命令行**
-
-```bash
-# Linux / macOS
-./gradlew assembleRelease
-
-# Windows
-gradlew.bat assembleRelease
-```
-
-产物在 `app/build/outputs/apk/<flavor>/release/`，其中 flavor 为 `standard` 或 `api`。
-
-**Windows 一键出双包**
-
-```bat
-build.bat
-```
-
-脚本会编译两个变体，并把成品复制到项目根目录，文件名带上 `app/build.gradle` 里的 `versionName`。
-如果本机的 JDK / Gradle 不在 PATH 里，复制 `local.bat.example` 为 `local.bat` 填好自己的路径即可
-（该文件已被 `.gitignore` 排除）。
-
-**签名配置**
-
-仓库里**不含任何密钥库和口令**。要出正式包，复制 `keystore.properties.example` 为
-`keystore.properties`，填入自己的密钥库路径与口令：
-
-```properties
-standard.storeFile=app/bellcalendar.jks
-standard.storePassword=******
-standard.keyAlias=bellcalendar
-standard.keyPassword=******
-
-api.storeFile=app/bellcalendar_api.jks
-api.storePassword=******
-api.keyAlias=bellcalendarapi
-api.keyPassword=******
-```
-
-`app/build.gradle` 的读取顺序是：`keystore.properties` → 同名环境变量
 （`BELL_STANDARD_STOREFILE` 等）→ 都没有则退回 debug 签名（能装机自测，但不能覆盖正式包）。
 
 ## 接口版：让 AI 直接改日程
@@ -251,7 +203,7 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 ## 版本号规则
 
 - `versionName` 是给人看的：`1.0` → `1.01` → `1.02` …每次 +0.01；
-- `versionCode` 是给系统看的：**必须单调递增**（当前 29），否则覆盖安装会被系统拒绝。
+- `versionCode` 是给系统看的：**必须单调递增**（当前 30），否则覆盖安装会被系统拒绝。
 
 改版本时改 `build.gradle` 顶部的 `ext.appVersionCode / ext.appVersionName`（两个模块都从这里取），
 再改 `build.bat` 的 `set VER=`（只影响成品文件名）。
@@ -272,3 +224,12 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 ## 许可
 
 本项目采用 [MIT License](LICENSE) 开源，可自由使用、修改、分发，请保留版权声明。
+
+## 作者
+
+- **faron7**
+- GitHub：https://github.com/faron7
+- 项目主页：https://github.com/faron7/calendar-alarm-android
+- QQ：2241214
+
+问题反馈、功能建议欢迎提 [Issue](https://github.com/faron7/calendar-alarm-android/issues)。

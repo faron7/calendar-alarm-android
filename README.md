@@ -5,7 +5,7 @@
 一个**不联网也能用**的 Android 提醒 / 闹钟应用。纯原生 Java 实现，只依赖 AndroidX 与 Material，
 没有广告、没有统计 SDK、没有账号体系，日程数据全部保存在手机本地。
 
-> 作者：[faron7](https://github.com/faron7) · QQ 2241214 · 项目主页：https://github.com/faron7/calendar-alarm-android
+> 作者：[faron7](https://github.com/faron7) · 项目主页：https://github.com/faron7/calendar-alarm-android
 
 除了日常的「一次性提醒 + 每月循环 + 多个提醒时间」，还额外提供一个可选的
 **局域网 API 版本**：手动开启后，同一 WiFi 下运行在电脑上的 AI 助手可以通过 HTTP 接口
@@ -230,6 +230,5 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 - **faron7**
 - GitHub：https://github.com/faron7
 - 项目主页：https://github.com/faron7/calendar-alarm-android
-- QQ：2241214
 
 问题反馈、功能建议欢迎提 [Issue](https://github.com/faron7/calendar-alarm-android/issues)。

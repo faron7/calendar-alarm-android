@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// :app-local —— 本地版（全离线，不声明网络权限）
+// 除签名与包名外，这里几乎只剩一张清单：界面与后台组件都在 :core 里。
+apply from: rootProject.file('gradle/signing.gradle')
+def sign = readSigning('standard')
+
+android {
+    namespace 'com.bellcalendar.alarm.local'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bellcalendar.alarm'
+        minSdk 26
+        targetSdk 33
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    signingConfigs {
+        if (sign != null) {
+            localRelease {
+                storeFile sign.file
+                storePassword sign.storePassword
+                keyAlias sign.keyAlias
+                keyPassword sign.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig sign != null ? signingConfigs.localRelease : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core')
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      AI 操作锁定遮罩用的全屏 Dialog。
+      要点：windowIsFloating=false 才能铺满全屏（默认的 Dialog 是带边距的小窗），
+      窗口背景透明（遮罩的深色底由 overlay_api_lock.xml 自己画），
+      不加系统 dim（否则会和自带遮罩叠加，暗得过头）。
+    -->
+    <style name="Theme.BellCalendar.ApiLock" parent="Theme.Material3.DayNight.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+</resources>

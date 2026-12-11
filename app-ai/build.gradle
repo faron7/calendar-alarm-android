@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+// :app-ai —— 接口版
+// 在本地版全部功能之上，多一个「局域网 HTTP 接口」：同一 WiFi 下电脑上的 AI
+// 可以直接增删改日程。接口只在 APP 处于前台时有效，且每次开启都会重新生成密钥。
+apply from: rootProject.file('gradle/signing.gradle')
+def sign = readSigning('api')
+
+android {
+    namespace 'com.bellcalendar.alarm.ai'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bellcalendar.alarm.api'
+        minSdk 26
+        targetSdk 33
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    signingConfigs {
+        if (sign != null) {
+            aiRelease {
+                storeFile sign.file
+                storePassword sign.storePassword
+                keyAlias sign.keyAlias
+                keyPassword sign.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig sign != null ? signingConfigs.aiRelease : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core')
+}

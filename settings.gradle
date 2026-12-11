@@ -1,3 +1,7 @@
+// 一个仓库，三个模块：
+//   :core      日历 / 闹钟 / 提醒 / 小组件的全部逻辑与界面（两个版本共用）
+//   :app-local 本地版产物（包名 com.bellcalendar.alarm，无网络权限）
+//   :app-ai    接口版产物（包名 com.bellcalendar.alarm.api，可让局域网里的 AI 改日程）
 pluginManagement {
     repositories {
         google()
@@ -13,4 +17,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "BellCalendar"
-include ':app'
+include ':core'
+include ':app-local'
+include ':app-ai'

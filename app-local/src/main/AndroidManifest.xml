@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地版：全部功能都在手机本地完成，所以这里刻意不声明 INTERNET 权限——
+  装完在系统的权限页面里也看不到「网络」这一项。
+  界面、后台服务、桌面小组件都在 :core 模块里声明，这里只指定自己的 Application 类。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:name="com.bellcalendar.alarm.BellApp" />
+
+</manifest>

@@ -7,6 +7,7 @@
 # ---------- 签名与密钥（绝对不能提交）----------
 *.jks
 *.keystore
+keys/
 
 # ---------- 本机配置 ----------
 # local.properties 里是本机 Android SDK 的绝对路径
@@ -37,7 +38,9 @@ captures/
 Thumbs.db
 
 # ---------- 打包好的成品 / 历史版本存档 ----------
+BellCalendar-*.apk
 Calendar Alarm*.apk
+dist/
 日历闹钟-v*.apk
 日历闹钟-v*.zip
 test app/

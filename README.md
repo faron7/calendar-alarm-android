@@ -13,13 +13,13 @@
 
 ## 界面截图
 
-标准版：
+本地版：
 
 | 首页 | 新建 / 编辑 | 全屏响铃 |
 | :---: | :---: | :---: |
 | <img src="screenshots/01_home.png" width="240" /> | <img src="screenshots/02_edit.png" width="240" /> | <img src="screenshots/05_ring.png" width="240" /> |
 
-接口版（比标准版多出「接口服务」按钮与 AI 操作时的全屏遮罩）：
+接口版（比本地版多出「接口服务」按钮与 AI 操作时的全屏遮罩）：
 
 | 生成给 AI 的连接凭证 | AI 操作期间的遮罩 | 桌面小组件 |
 | :---: | :---: | :---: |
@@ -42,17 +42,73 @@
 
 ## 两个版本
 
-同一套源码，Gradle product flavor 出两个 APK，包名不同，可以同时装在一台手机上、数据互不干扰。
+**一个仓库、三个模块**：`:core` 装全部日历 / 闹钟逻辑，两个 app 模块只差在入口与权限上，
+所以两份产物功能一致、维护只有一份代码。包名不同，可以同时装在一台手机上、数据互不干扰。
 
-| | 标准版 | 接口版 |
+| | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 名称 | `Calendar Alarm (Standard Edition)` | `Calendar Alarm (Standalone API Service)` |
+| APK 文件名 | `BellCalendar-Local-v1.05.apk` | `BellCalendar-AI-v1.05.apk` |
+| Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
-| 网络权限 | **无 INTERNET** | 有 INTERNET（只用于局域网监听） |
-| 说明 | 纯本地提醒 | 多了「接口服务」按钮，供 AI 调用 |
+| 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（只监听局域网端口，不主动外连） |
+| 说明 | 纯本地提醒 / 闹钟 | 多一个「接口服务」按钮，供电脑上的 AI 改日程 |
 
 > 两个包用两把不同的密钥签名，因此**不能互相覆盖安装**；升级时请装同一个版本。
+
+## 构建
+
+**环境**
+
+- JDK 17 或更高（AGP 8.7 要求）
+- Android SDK Platform 34、Build-Tools 34.0.0
+- Gradle 8.7+（仓库里带了 wrapper，也可以直接用系统 gradle）
+
+**命令行**
+
+```bash
+# Linux / macOS
+./gradlew :app-local:assembleRelease :app-ai:assembleRelease
+
+# Windows
+gradlew.bat :app-local:assembleRelease :app-ai:assembleRelease
+```
+
+产物：
+
+- 本地版 `app-local/build/outputs/apk/release/app-local-release.apk`
+- 接口版 `app-ai/build/outputs/apk/release/app-ai-release.apk`
+
+**Windows 一键出双包**
+
+```bat
+build.bat
+```
+
+脚本会编译两个模块，并把成品复制到项目根目录，命名为
+`BellCalendar-Local-v<版本>.apk` / `BellCalendar-AI-v<版本>.apk`（版本号取自 `build.gradle` 的 `ext`）。
+如果本机的 JDK / Gradle 不在 PATH 里，复制 `local.bat.example` 为 `local.bat` 填好自己的路径即可
+（该文件已被 `.gitignore` 排除）。
+
+**签名配置**
+
+仓库里**不含任何密钥库和口令**。要出正式包，复制 `keystore.properties.example` 为
+`keystore.properties`，填入自己的密钥库路径与口令：
+
+```properties
+standard.storeFile=keys/bellcalendar.jks
+standard.storePassword=******
+standard.keyAlias=bellcalendar
+standard.keyPassword=******
+
+api.storeFile=keys/bellcalendar_api.jks
+api.storePassword=******
+api.keyAlias=bellcalendarapi
+api.keyPassword=******
+```
+
+`gradle/signing.gradle` 的读取顺序是：`keystore.properties` → 同名环境变量
+（`BELL_STANDARD_STOREFILE` 等）→ 都没有则退回 debug 签名（能装机自测，但不能覆盖正式包）。
 
 ## 构建
 
@@ -148,14 +204,13 @@ curl -X POST -H "X-Api-Key: <密钥>" -H "Content-Type: application/json" \
 
 **手机端锁定**：AI 每发一次通过校验的请求，界面就会盖上一层遮罩并锁住手机操作，
 避免人和 AI 同时改同一条提醒互相覆盖；AI 停手 60 秒后自动解锁，也可以在遮罩上手动结束会话。
-长按首页的「接口服务」按钮可以自检遮罩（不上网络、8 秒后自动恢复）。
 
 > ⚠️ 接口没有加密（HTTP + 明文密钥），设计前提是**在你信任的家庭 / 办公局域网内临时开启**。
 > 不要在公共 WiFi、公司大内网或开启端口映射的情况下使用；用完点「停止接口」，密钥立即作废。
 
 ## 隐私
 
-- **标准版不申请 `INTERNET` 权限**，物理上无法联网（可自行用 `aapt2 dump badging` 或
+- **本地版不申请 `INTERNET` 权限**，物理上无法联网（可自行用 `aapt2 dump badging` 或
   `apksigner` 核对）。
 - 没有广告 SDK、统计 SDK、崩溃上报、账号登录；依赖只有 `androidx.appcompat`、`androidx.core`、
   `androidx.recyclerview`、`com.google.android.material`。
@@ -166,16 +221,29 @@ curl -X POST -H "X-Api-Key: <密钥>" -H "Content-Type: application/json" \
 ## 目录结构
 
 ```
-app/src/main/java/com/bellcalendar/alarm/
-├── BellApp.java                 应用入口（图标日期、常驻服务、前后台统计）
-├── api/                         接口版专有：HTTP 服务、JSON 映射、锁定状态机
-├── receiver/                    闹钟触发、开机重注册
-├── service/                     前台保活、响铃
-├── ui/                          首页、编辑、导入、响铃页、列表适配器、遮罩
-├── util/                        数据存储、调度、系统日历、勿扰、图标
-└── widget/                      桌面小组件
-app/src/api/AndroidManifest.xml  ★ 只有接口版会合入：INTERNET 权限
+calendar-alarm/
+├── core/                        两个版本共用：全部业务逻辑与界面
+│   └── src/main/
+│       ├── java/com/bellcalendar/alarm/
+│       │   ├── BellApp.java         应用入口（图标日期、常驻服务、前后台统计）
+│       │   ├── spi/                 与接口版之间的唯一契约（ApiBridge / ApiLock / AppState）
+│       │   ├── receiver/            闹钟触发、开机重注册
+│       │   ├── service/             前台保活、响铃
+│       │   ├── ui/                  首页、编辑、导入、响铃页、列表适配器
+│       │   ├── util/                数据存储、调度、系统日历、勿扰、图标
+│       │   └── widget/              桌面小组件
+│       ├── res/                     布局、主题、图标（含 31 张日期图标）
+│       └── AndroidManifest.xml      全部组件 + 基础权限
+├── app-local/                   本地版：只有一张清单（Application + 无网络权限）
+├── app-ai/                      接口版：HTTP 服务、凭证生成、锁定遮罩、INTERNET 权限
+├── gradle/signing.gradle        签名读取（两个 app 模块共用）
+├── build.bat                    一次出两个包
+└── screenshots/                 README 用的界面截图
 ```
+
+**为什么接口版单独成模块**：core 里连一行网络代码都没有，本地版从编译产物层面就不带 AI 接口实现，
+不是靠运行时开关藏起来。两边通过 `spi/ApiBridge` 通信——接口版在 `Application` 启动时把自己注册进去，
+core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入口自然消失。
 
 数据流只有一条：**界面操作与接口操作都走 `AlarmStore` + `AlarmScheduler` + `SystemCalendarUtil`**，
 三者同步更新，所以不会出现「界面改了、系统日历没改、到点不响」的情况。
@@ -183,9 +251,10 @@ app/src/api/AndroidManifest.xml  ★ 只有接口版会合入：INTERNET 权限
 ## 版本号规则
 
 - `versionName` 是给人看的：`1.0` → `1.01` → `1.02` …每次 +0.01；
-- `versionCode` 是给系统看的：**必须单调递增**（当前 27），否则覆盖安装会被系统拒绝。
+- `versionCode` 是给系统看的：**必须单调递增**（当前 29），否则覆盖安装会被系统拒绝。
 
-改版本时同时改 `app/build.gradle` 与 `build.bat` 的 `set VER=`（只影响成品文件名）。
+改版本时改 `build.gradle` 顶部的 `ext.appVersionCode / ext.appVersionName`（两个模块都从这里取），
+再改 `build.bat` 的 `set VER=`（只影响成品文件名）。
 
 ## 已知限制
 
@@ -197,7 +266,7 @@ app/src/api/AndroidManifest.xml  ★ 只有接口版会合入：INTERNET 权限
 
 ## 二次开发
 
-`开发约定.md` 记录了工程约定：两个产物的差异开关、出包方式、三通道同步规则、
+`开发约定.md` 记录了工程约定：三个模块的边界、出包方式、三通道同步规则、
 `minSdk 26` 下不能用的 API、遮罩的挂载位置与解锁路径等。改代码前建议先读一遍。
 
 ## 许可

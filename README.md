@@ -11,6 +11,22 @@
 
 ---
 
+## 界面截图
+
+标准版：
+
+| 首页 | 新建 / 编辑 | 全屏响铃 |
+| :---: | :---: | :---: |
+| <img src="screenshots/01_home.png" width="240" /> | <img src="screenshots/02_edit.png" width="240" /> | <img src="screenshots/05_ring.png" width="240" /> |
+
+接口版（比标准版多出「接口服务」按钮与 AI 操作时的全屏遮罩）：
+
+| 生成给 AI 的连接凭证 | AI 操作期间的遮罩 | 桌面小组件 |
+| :---: | :---: | :---: |
+| <img src="screenshots/06_api_dialog.png" width="240" /> | <img src="screenshots/07_overlay.png" width="240" /> | <img src="screenshots/10_widget.png" width="240" /> |
+
+> 截图跑在模拟器上，演示数据均为虚构；凭证里的 `10.0.2.15` 是模拟器内网地址，真机上是手机的实际局域网 IP。
+
 ## 功能
 
 - **一条提醒最多 5 个时间点**：比如「提前 1 天 20:00」「当天 07:30」「当天 19:00」写在同一条里，互相不覆盖。

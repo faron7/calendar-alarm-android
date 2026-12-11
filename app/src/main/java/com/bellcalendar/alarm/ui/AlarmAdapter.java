@@ -61,7 +61,9 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.VH> {
         String time = df.format(shownAt);
 
         if (a.completed) {
-            h.tvTime.setText(time + " · 已完成");
+            // 响完最后一条时间后 triggerAt 会被清 0（RingActivity.onDismiss），
+            // 这时再 format 会显示成 1970-01-01 的「01-01 08:00」，只写「已完成」即可
+            h.tvTime.setText(shownAt > 0 ? time + " · 已完成" : "已完成");
             h.tvTime.setTextColor(0xFF9E9E9E);
         } else {
             long diff = shownAt - System.currentTimeMillis();

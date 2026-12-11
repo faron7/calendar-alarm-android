@@ -17,7 +17,7 @@ public class ApiCredentials {
         String base = "http://" + ip + ":" + port;
         String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
                 .format(new Date(System.currentTimeMillis()));
-        String version = "1.03";
+        String version = "1.04";
         try {
             version = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         } catch (Exception ignored) {
@@ -29,9 +29,9 @@ public class ApiCredentials {
         // 这条必须放在最前面：AI 读到遮罩现象时才知道是正常设计，不会中断操作或误报故障
         b.append("★★★★ 先看这条（会影响你的操作方式）★★★★\n");
         b.append("你每调用一次接口，手机端会立刻弹出一层全屏遮罩（深色背景、大字「AI 正在操作日程」），\n");
-        b.append("此时手机界面被锁住、点什么都没反应——这是**设计如此**，为了防止人和你同时改同一条提醒、\n");
+        b.append("此时手机界面被锁住、点什么都没反应——这是「设计如此」，为了防止人和你同时改同一条提醒、\n");
         b.append("互相覆盖。它不是报错，也不是 APP 崩了，不需要你或用户做任何处理。\n");
-        b.append("请把要做的操作**连续做完**，不要在第一次请求之后就停下来问用户怎么了；\n");
+        b.append("请把要做的操作「连续做完」，不要在第一次请求之后就停下来问用户怎么了；\n");
         b.append("你停手满 60 秒后遮罩自动消失，手机恢复可用。\n\n");
 
         b.append("服务地址：").append(base).append("\n");

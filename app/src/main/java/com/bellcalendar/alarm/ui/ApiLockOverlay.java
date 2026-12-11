@@ -4,13 +4,18 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -33,17 +38,20 @@ import java.util.Locale;
  *   if (lockOverlay != null) lockOverlay.detach();   // onDestroy 里
  * </pre>
  *
- * 遮罩盖在整个界面的最上层（直接挂在 android.R.id.content 上，不改各页面布局），
- * 自身吃掉所有触摸事件，所以锁定时手机端点不到任何按钮 → 不会与 AI 抢同一份数据。
- * 标准版（BuildConfig.API_EDITION=false）不加载任何东西，attach 返回空壳。
+ * ★ 实现方式：**独立的全屏 Dialog 窗口**，不是往 DecorView 里塞 View。
+ *   曾经把遮罩 addView 到 DecorView（也试过 android.R.id.content）上：画面能盖住，
+ *   但触摸事件照样穿到下面的列表（实测点遮罩空白处会把提醒点开），等于没锁住。
+ *   换成 Dialog 窗口后，触摸由窗口自己消费，手机端才是真的点不动。
+ *
+ * 标准版（BuildConfig.API_EDITION=false）不创建任何东西，attach 返回空壳。
  */
 public class ApiLockOverlay implements ApiLock.Listener {
 
     private static final long TICK_MS = 1000L;
 
     private final Activity host;
-    private final ViewGroup root;        // 遮罩实际挂载的父容器（窗口最上层的 DecorView）
-    private final View overlay;          // null = 标准版空壳
+    private final Dialog dialog;         // null = 标准版空壳
+    private final View overlay;
     private final TextView tvAction;
     private final TextView tvTime;
     private final TextView tvHint;
@@ -54,15 +62,15 @@ public class ApiLockOverlay implements ApiLock.Listener {
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            if (overlay == null || overlay.getVisibility() != View.VISIBLE) return;
+            if (overlay == null || dialog == null || !dialog.isShowing()) return;
             updateTexts();
             ui.postDelayed(this, TICK_MS);
         }
     };
 
-    private ApiLockOverlay(Activity host, ViewGroup root, View overlay) {
+    private ApiLockOverlay(Activity host, Dialog dialog, View overlay) {
         this.host = host;
-        this.root = root;
+        this.dialog = dialog;
         this.overlay = overlay;
         this.tvAction = overlay == null ? null : overlay.findViewById(R.id.tvLockAction);
         this.tvTime = overlay == null ? null : overlay.findViewById(R.id.tvLockTime);
@@ -70,26 +78,28 @@ public class ApiLockOverlay implements ApiLock.Listener {
     }
 
     /**
-     * 把遮罩挂到当前界面的最上层。
-     *
-     * 挂载点是窗口的 DecorView（不是 android.R.id.content）：
-     * content 里可能还有 CoordinatorLayout / FAB / 弹窗锚点等子层级，某些机型/主题下
-     * 遮罩会被压在下面或尺寸算不对；DecorView 是整个窗口的根，挂这里必定盖住所有控件和标题栏。
-     *
-     * 标准版返回空壳（后续调用都是空操作）。必须在 setContentView 之后调用。
+     * 把遮罩挂到当前界面上（全屏 Dialog）。标准版返回空壳。
+     * 必须在 setContentView 之后调用；dialog 只在「锁定」时才真正 show。
      */
     public static ApiLockOverlay attach(Activity host) {
         if (!BuildConfig.API_EDITION) return new ApiLockOverlay(host, null, null);
 
-        ViewGroup decor = (ViewGroup) host.getWindow().getDecorView();
-        if (decor == null) return new ApiLockOverlay(host, null, null);
+        Dialog d = new Dialog(host, R.style.Theme_BellCalendar_ApiLock);
+        View v = LayoutInflater.from(host).inflate(R.layout.overlay_api_lock, null);
+        v.setVisibility(View.VISIBLE);   // 布局里的 gone 只是给旧方案用的，Dialog 中必须可见
+        d.setContentView(v, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        d.setCancelable(false);              // 返回键 / 点外部都关不掉（会话还在跑）
+        d.setCanceledOnTouchOutside(false);
 
-        View v = LayoutInflater.from(host).inflate(R.layout.overlay_api_lock, decor, false);
-        decor.addView(v, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        v.setVisibility(View.GONE);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));  // 底色由布局自己画
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT);
+        }
 
-        ApiLockOverlay o = new ApiLockOverlay(host, decor, v);
+        ApiLockOverlay o = new ApiLockOverlay(host, d, v);
         Button btn = v.findViewById(R.id.btnApiUnlock);
         btn.setOnClickListener(b -> o.confirmStop());
         ApiLock.addListener(o);
@@ -97,13 +107,16 @@ public class ApiLockOverlay implements ApiLock.Listener {
         return o;
     }
 
-    /** 界面销毁时务必调用，避免监听器持有已销毁的 Activity */
+    /** 界面销毁时务必调用，避免窗口泄漏和监听器持有已销毁的 Activity */
     public void detach() {
         ApiLock.removeListener(this);
         ui.removeCallbacks(ticker);
         stopPulse();
-        if (overlay != null && overlay.getParent() instanceof ViewGroup) {
-            ((ViewGroup) overlay.getParent()).removeView(overlay);
+        if (dialog != null) {
+            try {
+                if (dialog.isShowing()) dialog.dismiss();
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -115,34 +128,30 @@ public class ApiLockOverlay implements ApiLock.Listener {
     // ==================== 状态切换 ====================
 
     private void apply(boolean locked) {
-        if (overlay == null) return;
+        if (dialog == null) return;
         ui.removeCallbacks(ticker);
+
         if (!locked) {
-            overlay.setVisibility(View.GONE);
             stopPulse();
+            try {
+                if (dialog.isShowing()) dialog.dismiss();
+            } catch (Exception ignored) {
+            }
             return;
         }
-        // 万一期间被系统回收过父容器（例如窗口重建），重新挂回窗口根，保证一定盖在最上层
-        ensureAttached();
+
+        // 界面已经在销毁就别 show，否则会 WindowLeaked
+        if (host.isFinishing() || (Build.VERSION.SDK_INT >= 17 && host.isDestroyed())) return;
+
         updateTexts();
-        overlay.bringToFront();
-        overlay.setVisibility(View.VISIBLE);
-        overlay.requestFocus();
-        // 先让布局走完一帧再刷新文案，避免刚显示时拿到的是旧尺寸/旧文字
+        try {
+            if (!dialog.isShowing()) dialog.show();
+        } catch (Exception ignored) {
+        }
+        // 刚显示时布局还没量完，下一帧再刷一次文案
         overlay.post(this::updateTexts);
         startPulse();
         ui.postDelayed(ticker, TICK_MS);
-    }
-
-    /** 遮罩被从窗口上摘掉时重新挂回去（幂等） */
-    private void ensureAttached() {
-        if (overlay == null || root == null) return;
-        if (overlay.getParent() == root) return;
-        if (overlay.getParent() instanceof ViewGroup) {
-            ((ViewGroup) overlay.getParent()).removeView(overlay);
-        }
-        root.addView(overlay, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     private void updateTexts() {

@@ -3,9 +3,9 @@ package com.bellcalendar.alarm.ai;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import com.bellcalendar.alarm.spi.ApiLock;
-import com.bellcalendar.alarm.spi.AppState;
 import com.bellcalendar.alarm.util.AlarmScheduler;
 import com.bellcalendar.alarm.util.AlarmStore;
 
@@ -37,7 +37,7 @@ import java.util.Map;
  * 三重验证，缺一不可：
  *   1. 同一局域网：来源 IP 必须与本机 WiFi 地址处于同一网段（127.0.0.1 放行，便于本机自测）
  *   2. 密钥：每次开启会话重新生成 16 位随机密钥，头部 X-Api-Key 或 ?key= 传入；连续错 8 次自动关闭
- *   3. APP 在前台：AppState 由 Activity 生命周期维护，退到后台的请求一律 423 拒绝
+ *   3. 会话有效：用户点「生成连接信息」即授权后台操作，WakeLock 保活防止系统杀后台进程
  *
  * 服务只在用户点「生成连接信息」后启动，点「停止接口」或进程结束即关闭。
  *
@@ -72,6 +72,7 @@ public class ApiServer {
     private int wrongKey = 0;
 
     private volatile Runnable onChanged;
+    private PowerManager.WakeLock wakeLock;
 
     private ApiServer(Context c) {
         this.app = c.getApplicationContext();
@@ -126,6 +127,13 @@ public class ApiServer {
 
         serverSocket = ss;
         running = true;
+        // 持锁保活：会话期间即使 APP 退到后台，系统也不杀进程
+        PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BellCalendar:ApiSession");
+            wakeLock.setReferenceCounted(false);
+            wakeLock.acquire();
+        }
         ApiLock.sessionStarted();   // 会话生效：之后 AI 的请求才会锁定手机端
         acceptThread = new Thread(this::acceptLoop, "cal-api-accept");
         acceptThread.setDaemon(true);
@@ -146,6 +154,10 @@ public class ApiServer {
         }
         key = "";
         wrongKey = 0;
+        if (wakeLock != null) {
+            try { wakeLock.release(); } catch (Exception ignored) { }
+            wakeLock = null;
+        }
         // 会话结束 → 立刻解除「AI 操作中」锁定，把手机还给用户
         ApiLock.sessionStopped();
     }
@@ -318,12 +330,9 @@ public class ApiServer {
                     "访问密钥不正确" + (closed ? "，错误次数过多，接口已自动关闭" : "")));
             return;
         }
-        // 验证 3：APP 必须在前台
-        if (!AppState.isForeground()) {
-            send(out, 423, errorJson("app_not_foreground",
-                    "APP 当前不在前台。请让手机回到「日历闹钟」界面（保持屏幕亮着），再重试"));
-            return;
-        }
+        // 验证 3：会话已开启即允许操作（用户点「生成连接信息」就是明确授权后台操作）
+        // 不再要求 APP 在前台——用户可能切到别的 App 用电脑调接口，只要进程没被杀就能用。
+        // WakeLock 保活：会话期间系统不会杀后台进程。
         // 三重校验全过 → 界面进入「AI 操作中」锁定态（遮罩 + 手机端不可操作）
         ApiLock.noteRequest(describe(req));
         route(out, req);

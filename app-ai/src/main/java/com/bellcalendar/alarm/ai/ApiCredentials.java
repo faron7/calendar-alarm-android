@@ -74,6 +74,7 @@ public class ApiCredentials {
         b.append("times       必填，提醒时间数组，1~5 个；写法：\"2026-12-12 09:00\"（按上面时区）或毫秒时间戳\n");
         b.append("note        备注，可选，最多 100 字\n");
         b.append("monthly     是否每月循环，true/false，默认 false\n");
+        b.append("important   是否重要提醒，true/false，默认 true（同步到系统日历日程的「重要提醒」开关）\n");
         b.append("snoozeMin   贪睡间隔分钟，可选 0/5/10/15/30/60，默认 0（只响一次）\n");
         b.append("snoozeTimes 贪睡次数，0~5，默认 0\n");
         b.append("vibrate     是否振动，默认 true\n");

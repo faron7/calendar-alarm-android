@@ -99,6 +99,7 @@ public class AlarmScheduler {
         AlarmStore.Alarm copy = new AlarmStore.Alarm(a.id, a.title, at, a.note, a.snoozeMin,
                 a.snoozeTimes, a.ringUri, a.vibrate, a.active);
         copy.completed = false;
+        copy.important = a.important;   // 贪睡副本沿用原提醒的「重要提醒」开关
         AlarmStore.save(c, copy);
         schedule(c, copy);
     }

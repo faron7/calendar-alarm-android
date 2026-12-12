@@ -157,6 +157,7 @@ public class RingActivity extends Activity {
                 System.currentTimeMillis() + min * 60000L, alarm.note,
                 min, alarm.snoozeTimes, alarm.ringUri, alarm.vibrate, alarm.active);
         copy.completed = false;
+        copy.important = alarm.important;   // 贪睡副本沿用原提醒的「重要提醒」开关
         if (alarm.monthly) {
             // ★ 每月重复的贪睡必须另建新记录：save() 按 id 覆盖，
             //   若沿用原 id 会把「下个月的月闹钟」覆盖成今天的一次性副本，下个月就哑了。

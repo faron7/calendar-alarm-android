@@ -94,6 +94,22 @@
         android:layout_marginTop="8dp"
         android:text="每月循环" />
 
+    <CheckBox
+        android:id="@+id/cbImportant"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:checked="true"
+        android:text="重要提醒（静音 / 免打扰时也响）" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="勾上后，系统日历里的这条日程也会打开「重要提醒」开关；取消勾选则改为普通提醒"
+        android:textColor="#FF90A4AE"
+        android:textSize="11sp" />
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

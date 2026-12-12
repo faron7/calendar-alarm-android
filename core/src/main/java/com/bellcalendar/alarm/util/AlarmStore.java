@@ -40,6 +40,7 @@ public class AlarmStore {
         public boolean active;   // 是否启用
         public boolean completed;
         public boolean monthly;  // 每月重复：勾上后每月同一天同一时间都响
+        public boolean important = true;  // 重要提醒：写进系统日历的「重要提醒」开关（静音/免打扰下也响），默认开
         public String calEventIds = "";  // 系统日历事件 ID 列表（逗号分隔）
 
         public Alarm() {}
@@ -98,6 +99,7 @@ public class AlarmStore {
                 a.active = o.optBoolean("active", true);
                 a.completed = o.optBoolean("completed", false);
                 a.monthly = o.optBoolean("monthly", false);
+                a.important = o.optBoolean("important", true);   // 老数据没有这个字段 → 按默认「重要提醒」处理
                 a.calEventIds = o.optString("calEventIds", "");
                 list.add(a);
             }
@@ -125,6 +127,7 @@ public class AlarmStore {
                 o.put("active", a.active);
                 o.put("completed", a.completed);
                 o.put("monthly", a.monthly);
+                o.put("important", a.important);
                 o.put("calEventIds", a.calEventIds == null ? "" : a.calEventIds);
                 arr.put(o);
             }

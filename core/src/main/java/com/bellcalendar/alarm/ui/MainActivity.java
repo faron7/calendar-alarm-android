@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -71,7 +72,12 @@ public class MainActivity extends AppCompatActivity {
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
 
-        findViewById(R.id.fabAdd).setOnClickListener(v ->
+        View fabAdd = findViewById(R.id.fabAdd);
+        // 添加按钮上提：基础 20dp 边距之外，再往屏幕上方移动 1/8 屏高
+        ViewGroup.MarginLayoutParams fabLp = (ViewGroup.MarginLayoutParams) fabAdd.getLayoutParams();
+        fabLp.bottomMargin = dp(20) + getResources().getDisplayMetrics().heightPixels / 8;
+        fabAdd.setLayoutParams(fabLp);
+        fabAdd.setOnClickListener(v ->
                 startActivity(new Intent(this, EditActivity.class)));
         findViewById(R.id.btnImport).setOnClickListener(v ->
                 startActivity(new Intent(this, ImportActivity.class)));
@@ -283,6 +289,11 @@ public class MainActivity extends AppCompatActivity {
                         (d, w) -> pickDndTimes(cb.isChecked()))
                 .setNegativeButton("关闭", null)
                 .show();
+    }
+
+    /** dp → px */
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
     }
 
     /** 版本号文字，如 v3.32（22） */

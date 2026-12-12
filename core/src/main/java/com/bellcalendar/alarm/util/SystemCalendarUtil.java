@@ -23,15 +23,18 @@ import java.util.TimeZone;
  * 1. 提醒方式必须用 METHOD_ALERT(1)——Android 官方文档明确「设备仅处理
  *    METHOD_DEFAULT(0) 和 METHOD_ALERT(1)，其它类型只是存储不处理」，
  *    所以 METHOD_ALARM(4) 是错的，日程会「有提醒条目但到点不响」。
- * 2. 华为/鸿蒙日历的「重要提醒」开关 = 往 ExtendedProperties 表写一条
- *    NAME="agenda_info"、VALUE={"need_alarm":true/false} 的记录；写 true 就是
- *    打开「重要提醒」（静音/免打扰时也会响），写 false 或不写就是普通提醒。
+ * 2. 华为/鸿蒙日历的「重要提醒」开关 = Events 表私有列 hwext_alert_type
+ *    （1=重要提醒，0=普通）。真机 2026-12-12 对照验证：need_alarm 是 AOSP
+ *    语义、华为不认；important_event_type 是「重要日」星标，也不是它。
  *    开关状态由 Alarm.important 决定，界面上的勾选与系统日历里的日程保持一致。
+ *    顺带仍写入 agenda_info/need_alarm，兼容其它认这套语义的 ROM。
  * 3. 时间秒/毫秒必须归零，否则部分 ROM 到点不弹。
  */
 public class SystemCalendarUtil {
 
     private static final String TAG_PREFIX = "[日历闹钟] ";
+    /** 华为/鸿蒙日历 Events 表私有列：重要提醒开关（1=重要提醒，0=普通） */
+    private static final String HUAWEI_ALERT_TYPE = "hwext_alert_type";
 
     /** 是否已有写日历权限 */
     public static boolean hasWritePermission(Context c) {
@@ -125,6 +128,11 @@ public class SystemCalendarUtil {
             ev.put(CalendarContract.Events.EVENT_TIMEZONE, tz);
             ev.put(CalendarContract.Events.ALL_DAY, 0);
             ev.put(CalendarContract.Events.HAS_ALARM, 1);
+            // ★ 华为/鸿蒙「重要提醒」真正的存储位置（真机 2026-12-12 实测反推）：
+            //   Events 表私有列 hwext_alert_type，1=重要提醒，0=普通提醒。
+            //   （important_event_type 是「重要日」星标，不是重要提醒，别写错。）
+            //   非华为 ROM 没有这一列，insert 会抛未知列异常 → 去掉该列重试。
+            ev.put(HUAWEI_ALERT_TYPE, a.important ? 1 : 0);
             if (rrule != null) {
                 // ★ 每月重复：RRULE 让日历 App 自己按月展开，每个月都提醒
                 ev.put(CalendarContract.Events.RRULE, rrule);
@@ -154,7 +162,16 @@ public class SystemCalendarUtil {
                 }
 
                 ids.add(eventId);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                // 非华为 ROM：没有 hwext_alert_type 这一列 → 去掉后原样重写一次
+                if (ev.containsKey(HUAWEI_ALERT_TYPE)) {
+                    ev.remove(HUAWEI_ALERT_TYPE);
+                    try {
+                        Uri uri = cr.insert(CalendarContract.Events.CONTENT_URI, ev);
+                        if (uri != null) ids.add(Long.parseLong(uri.getLastPathSegment()));
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         }
         }   // ← 外层 for ri（多时间）结束

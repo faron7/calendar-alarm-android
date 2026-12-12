@@ -87,6 +87,9 @@ public class SystemCalendarUtil {
         List<Long> ids = new ArrayList<>();
         String tz = TimeZone.getDefault().getID();
         String title = a.title == null ? "提醒" : a.title;
+        // 这条日历所属账户：写 ExtendedProperties 时必须声明「我是同步适配器 + 哪个账户」，
+        // 否则 AOSP/鸿蒙的 CalendarProvider 直接拒绝（Only sync adapters may write...）。
+        String[] acc = calendarAccount(cr, calId);
 
         // 贪睡次数：0=从不，只写 1 个事件；1~5 = 再响 N 次，共 N+1 个事件
         int times = Math.max(0, Math.min(5, a.snoozeTimes));
@@ -135,7 +138,7 @@ public class SystemCalendarUtil {
                 //   ExtendedProperties 里 NAME="agenda_info"、VALUE={"need_alarm":true}
                 //   由这条提醒的 important 开关决定：勾上 → true（静音/免打扰也响），
                 //   取消勾选 → false（普通提醒）。每次更新都是删旧写新，所以状态必然同步。
-                insertImportantFlag(cr, eventId, a.important);
+                insertImportantFlag(cr, eventId, a.important, acc);
 
                 // ★ 写入到点提醒（准时）：minutes=0 即「准时」。
                 //   方法必须用 METHOD_ALERT(1)：设备只处理 METHOD_DEFAULT(0) 和
@@ -183,18 +186,59 @@ public class SystemCalendarUtil {
      * ExtendedProperties 里 NAME="agenda_info"、VALUE={"need_alarm":true|false}。
      * true = 日程在华为日历里是「重要提醒」，静音/免打扰时仍会响；
      * false = 普通提醒（等价于界面上把「重要提醒」开关关掉）。
+     *
+     * ★ 关键：extendedproperties 表只允许「同步适配器」写。普通 URI 插入会抛
+     *   IllegalArgumentException（Only sync adapters may write...），以前被 catch
+     *   静默吞掉，真机上表现为日程的「重要提醒」永远不跟着变。
+     *   正确做法：URI 带 caller_is_syncadapter=true，并声明所属账户。
      */
-    private static void insertImportantFlag(ContentResolver cr, long eventId, boolean important) {
+    private static void insertImportantFlag(ContentResolver cr, long eventId, boolean important, String[] acc) {
+        String value = important ? "{\"need_alarm\":true}" : "{\"need_alarm\":false}";
+
+        // ① 同步适配器身份写入（AOSP / 鸿蒙标准 CalendarProvider 都认这个）
+        try {
+            Uri uri = CalendarContract.ExtendedProperties.CONTENT_URI.buildUpon()
+                    .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, acc == null ? "" : acc[0])
+                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, acc == null ? "" : acc[1])
+                    .build();
+            ContentValues ext = new ContentValues();
+            ext.put(CalendarContract.ExtendedProperties.EVENT_ID, eventId);
+            ext.put(CalendarContract.ExtendedProperties.NAME, "agenda_info");
+            ext.put(CalendarContract.ExtendedProperties.VALUE, value);
+            if (cr.insert(uri, ext) != null) return;
+        } catch (Exception ignored) {
+            // 落到下面的兜底
+        }
+
+        // ② 兜底：部分 ROM（含某些华为版本）对普通应用放行，用不带参数的 URI 再试
         try {
             ContentValues ext = new ContentValues();
             ext.put(CalendarContract.ExtendedProperties.EVENT_ID, eventId);
             ext.put(CalendarContract.ExtendedProperties.NAME, "agenda_info");
-            ext.put(CalendarContract.ExtendedProperties.VALUE,
-                    important ? "{\"need_alarm\":true}" : "{\"need_alarm\":false}");
+            ext.put(CalendarContract.ExtendedProperties.VALUE, value);
             cr.insert(CalendarContract.ExtendedProperties.CONTENT_URI, ext);
         } catch (Exception ignored) {
-            // 部分 ROM 不支持 ExtendedProperties，忽略即可，不影响到点提醒
+            // 两种都不支持时只能放弃，不影响日程与到点提醒
         }
+    }
+
+    /** 查日历所属账户，返回 {account_name, account_type}；查不到返回两个空串 */
+    private static String[] calendarAccount(ContentResolver cr, int calId) {
+        String[] proj = {
+                CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.ACCOUNT_TYPE
+        };
+        try (Cursor cur = cr.query(CalendarContract.Calendars.CONTENT_URI, proj,
+                CalendarContract.Calendars._ID + "=?", new String[]{String.valueOf(calId)}, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                String n = cur.getString(0);
+                String t = cur.getString(1);
+                return new String[]{n == null ? "" : n, t == null ? "" : t};
+            }
+        } catch (Exception ignored) {
+        }
+        return new String[]{"", ""};
     }
 
     /** 兜底：用原始 URI 字符串插入（部分 ROM 的 authority 不同） */

@@ -13,6 +13,14 @@
   `need_alarm`，日历里那条日程的「重要提醒」与 APP 界面保持一致。
 - 接口也支持 `important` 字段（默认 `true`），AI 建 / 改日程同样同步。
 
+修复：
+
+- **「重要提醒」写不进系统日历**：`extendedproperties` 表只允许同步适配器写入，
+  普通插入会被 CalendarProvider 拒绝（`Only sync adapters may write...`），
+  而异常被静默吞掉，表现就是勾不勾选日程里的开关都没变化。
+  改为带 `caller_is_syncadapter=true` + 所属账户写入，写入失败再退回普通方式。
+  已在 Android 11 模拟器上用 `need_alarm=true/false/true` 三态实测通过。
+
 ## v1.07（2026-12-12）
 
 - **系统日历日程时长：15 分钟 → 30 分钟**——开始时间往后 30 分钟结束，单次与每月循环通用，

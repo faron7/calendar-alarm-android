@@ -155,7 +155,7 @@ public final class AiApiBridge implements ApiBridge {
                 FrameLayout.LayoutParams.MATCH_PARENT, dp(host, DIALOG_HEIGHT_DP)));
 
         dialog = new AlertDialog.Builder(host)
-                .setTitle("接口已开启 · 把整段文字发给 AI")
+                .setTitle("接口已开启 · 复制连接信息发给 AI")
                 .setView(box)
                 .setPositiveButton("复制整段", (d, w) -> copyText(host, text))
                 .setNeutralButton("停止接口", (d, w) -> {

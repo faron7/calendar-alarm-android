@@ -368,6 +368,11 @@ public class ApiServer {
             ping(out);
             return;
         }
+        if (api && seg.length == 3 && "doc".equals(seg[2])) {
+            if (!"GET".equals(req.method)) { send(out, 405, errorJson("bad_method", "doc 只支持 GET")); return; }
+            doc(out);
+            return;
+        }
         if (api && seg.length == 3 && ("alarms".equals(seg[2]) || "reminders".equals(seg[2]))) {
             if ("GET".equals(req.method)) { list(out); return; }
             if ("POST".equals(req.method)) { create(out, req); return; }
@@ -389,7 +394,7 @@ public class ApiServer {
             return;
         }
         send(out, 404, errorJson("not_found",
-                "没有这个接口：" + req.method + " " + path + "。可用：GET /api/ping、GET|POST /api/alarms、"
+                "没有这个接口：" + req.method + " " + path + "。可用：GET /api/ping、GET /api/doc、GET|POST /api/alarms、"
                         + "GET|PUT|DELETE /api/alarms/{id}"));
     }
 
@@ -409,6 +414,15 @@ public class ApiServer {
             // 界面锁定状态：AI 每次请求都会让手机端上锁，这里回给 AI 便于它自知
             o.put("uiLocked", ApiLock.isLocked());
             o.put("uiAutoUnlockSeconds", ApiLock.IDLE_UNLOCK_MS / 1000);
+        } catch (Exception ignored) {
+        }
+        send(out, 200, o.toString());
+    }
+
+    private void doc(OutputStream out) throws IOException {
+        JSONObject o = okJson();
+        try {
+            o.put("doc", ApiCredentials.fullDoc());
         } catch (Exception ignored) {
         }
         send(out, 200, o.toString());

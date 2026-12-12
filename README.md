@@ -223,6 +223,8 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 
 ## 许可
 
+每个版本改了什么见 [CHANGELOG.md](CHANGELOG.md)。
+
 本项目采用 [MIT License](LICENSE) 开源，可自由使用、修改、分发，请保留版权声明。
 
 ## 作者

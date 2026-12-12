@@ -115,6 +115,7 @@ public class ApiData {
             o.put("timesText", tsText);
             o.put("note", a.note == null ? "" : a.note);
             o.put("monthly", a.monthly);
+            o.put("important", a.important);   // 重要提醒：系统日历那条日程的「重要提醒」开关
             o.put("snoozeMin", a.snoozeMin);
             o.put("snoozeTimes", a.snoozeTimes);
             o.put("vibrate", a.vibrate);
@@ -148,6 +149,7 @@ public class ApiData {
             a.vibrate = true;
             a.active = true;
             a.monthly = false;
+            a.important = true;   // 与界面一致：默认开「重要提醒」
             a.snoozeMin = 0;
             a.snoozeTimes = 0;
             a.completed = false;
@@ -235,6 +237,7 @@ public class ApiData {
             a.note = n;
         }
         if (in.has("monthly")) a.monthly = in.optBoolean("monthly", a.monthly);
+        if (in.has("important")) a.important = in.optBoolean("important", a.important);
         if (in.has("vibrate")) a.vibrate = in.optBoolean("vibrate", a.vibrate);
         if (in.has("active")) a.active = in.optBoolean("active", a.active);
         if (in.has("snoozeMin")) {

@@ -24,8 +24,9 @@ import java.util.TimeZone;
  *    METHOD_DEFAULT(0) 和 METHOD_ALERT(1)，其它类型只是存储不处理」，
  *    所以 METHOD_ALARM(4) 是错的，日程会「有提醒条目但到点不响」。
  * 2. 华为/鸿蒙日历的「重要提醒」开关 = 往 ExtendedProperties 表写一条
- *    NAME="agenda_info"、VALUE={"need_alarm":true} 的记录；不写这条，
- *    日程默认不是「重要提醒」，静音/免打扰时会被压住。
+ *    NAME="agenda_info"、VALUE={"need_alarm":true/false} 的记录；写 true 就是
+ *    打开「重要提醒」（静音/免打扰时也会响），写 false 或不写就是普通提醒。
+ *    开关状态由 Alarm.important 决定，界面上的勾选与系统日历里的日程保持一致。
  * 3. 时间秒/毫秒必须归零，否则部分 ROM 到点不弹。
  */
 public class SystemCalendarUtil {
@@ -132,8 +133,9 @@ public class SystemCalendarUtil {
 
                 // ★ 写入「重要提醒」标记（华为/鸿蒙日历）：
                 //   ExtendedProperties 里 NAME="agenda_info"、VALUE={"need_alarm":true}
-                //   不写这条，日程默认不是「重要提醒」，静音/免打扰时会被压住。
-                insertImportantFlag(cr, eventId);
+                //   由这条提醒的 important 开关决定：勾上 → true（静音/免打扰也响），
+                //   取消勾选 → false（普通提醒）。每次更新都是删旧写新，所以状态必然同步。
+                insertImportantFlag(cr, eventId, a.important);
 
                 // ★ 写入到点提醒（准时）：minutes=0 即「准时」。
                 //   方法必须用 METHOD_ALERT(1)：设备只处理 METHOD_DEFAULT(0) 和
@@ -177,16 +179,18 @@ public class SystemCalendarUtil {
     }
 
     /**
-     * 写入「重要提醒」标记（华为/鸿蒙日历）。
-     * ExtendedProperties 里 NAME="agenda_info"、VALUE={"need_alarm":true}。
-     * 这条记录让日程在华为日历里被标记为「重要提醒」，静音/免打扰时仍会响铃。
+     * 写入「重要提醒」开关（华为/鸿蒙日历）。
+     * ExtendedProperties 里 NAME="agenda_info"、VALUE={"need_alarm":true|false}。
+     * true = 日程在华为日历里是「重要提醒」，静音/免打扰时仍会响；
+     * false = 普通提醒（等价于界面上把「重要提醒」开关关掉）。
      */
-    private static void insertImportantFlag(ContentResolver cr, long eventId) {
+    private static void insertImportantFlag(ContentResolver cr, long eventId, boolean important) {
         try {
             ContentValues ext = new ContentValues();
             ext.put(CalendarContract.ExtendedProperties.EVENT_ID, eventId);
             ext.put(CalendarContract.ExtendedProperties.NAME, "agenda_info");
-            ext.put(CalendarContract.ExtendedProperties.VALUE, "{\"need_alarm\":true}");
+            ext.put(CalendarContract.ExtendedProperties.VALUE,
+                    important ? "{\"need_alarm\":true}" : "{\"need_alarm\":false}");
             cr.insert(CalendarContract.ExtendedProperties.CONTENT_URI, ext);
         } catch (Exception ignored) {
             // 部分 ROM 不支持 ExtendedProperties，忽略即可，不影响到点提醒

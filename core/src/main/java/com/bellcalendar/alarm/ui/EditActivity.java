@@ -51,7 +51,7 @@ public class EditActivity extends AppCompatActivity {
     private AlarmStore.Alarm alarm;
     private EditText etTitle, etNote;
     private Button btnSnooze, btnRingtone;
-    private CheckBox cbVibrate, cbActive, cbMonthly;
+    private CheckBox cbVibrate, cbActive, cbMonthly, cbImportant;
     private Button btnReset;
     private TextView tvPageTitle;
     private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
@@ -94,6 +94,7 @@ public class EditActivity extends AppCompatActivity {
         cbVibrate = findViewById(R.id.cbVibrate);
         cbActive = findViewById(R.id.cbActive);
         cbMonthly = findViewById(R.id.cbMonthly);
+        cbImportant = findViewById(R.id.cbImportant);
         spSnooze = findViewById(R.id.spSnooze);
         spSnoozeTimes = findViewById(R.id.spSnoozeTimes);
         btnReset = findViewById(R.id.btnReset);
@@ -111,6 +112,7 @@ public class EditActivity extends AppCompatActivity {
         cbVibrate.setChecked(alarm.vibrate);
         cbActive.setChecked(alarm.active);
         cbMonthly.setChecked(alarm.monthly);
+        cbImportant.setChecked(alarm.important);   // 默认（新建/老数据）为 true：重要提醒
         btnRingtone.setText((ringUri.isEmpty() ? "系统默认闹铃" : "已选铃声（点我换）"));
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
@@ -183,6 +185,7 @@ public class EditActivity extends AppCompatActivity {
                 .append(a.snoozeMin).append('|')
                 .append(a.snoozeTimes).append('|')
                 .append(a.vibrate ? 1 : 0).append('|')
+                .append(a.important ? 1 : 0).append('|')
                 .append(a.ringUri == null ? "" : a.ringUri).append('|');
         if (a.triggerAtList != null) {
             for (Long t : a.triggerAtList) b.append(t).append(',');
@@ -427,6 +430,7 @@ public class EditActivity extends AppCompatActivity {
         alarm.vibrate = cbVibrate.isChecked();
         alarm.active = cbActive.isChecked();
         alarm.monthly = cbMonthly.isChecked();
+        alarm.important = cbImportant.isChecked();   // 决定系统日历里那条日程的「重要提醒」开关
         alarm.completed = false;
 
         // 过去的时间逐个顺延：每月重复 → 下个月同一天；否则 → 明天
@@ -544,6 +548,7 @@ public class EditActivity extends AppCompatActivity {
                     cbVibrate.setChecked(true);
                     cbActive.setChecked(true);
                     cbMonthly.setChecked(false);
+                    cbImportant.setChecked(true);
                     ringUri = "";
                     btnRingtone.setText("系统默认闹铃");
                     Toast.makeText(this, "已重置", Toast.LENGTH_SHORT).show();

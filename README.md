@@ -145,6 +145,7 @@ api.keyPassword=******
 | `snoozeMin` | 贪睡间隔，0/5/10/15/30/60 分钟，默认 0 |
 | `snoozeTimes` | 贪睡次数，0~5，默认 0 |
 | `vibrate` / `active` | 是否振动 / 是否启用 |
+| `important` | 重要提醒，默认 `true`；同步为系统日历日程里的「重要提醒」开关（静音 / 免打扰也响） |
 
 ```bash
 curl -H "X-Api-Key: <密钥>" "http://<手机IP>:8765/api/ping"

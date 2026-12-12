@@ -42,18 +42,16 @@ public class ApiCredentials {
     public static String fullDoc() {
         StringBuilder b = new StringBuilder();
         b.append("—— 使用限制 ——\n");
-        b.append("1. 只有本手机 APP 停留在前台（屏幕亮着、日历闹钟界面可见）时接口才可用；\n");
-        b.append("   APP 退到后台或被锁屏，请求会被拒绝（错误码 app_not_foreground）。\n");
-        b.append("2. 只有与手机处于同一局域网（同一 WiFi）的设备才能访问，跨网段一律拒绝。\n");
-        b.append("3. 密钥本次开启有效，重新点「生成连接信息」会换新密钥，旧密钥立即作废。\n");
+        b.append("1. 接口会话开启后，APP 切到后台不影响操作——只要用户没点「停止接口」或没手动杀掉 APP，接口就一直可用；\n");
+        b.append("2. 只有与手机处于同一局域网（同一 WiFi）的设备才能访问，跨网段一律拒绝；\n");
+        b.append("3. 密钥本次开启有效，重新点「生成连接信息」会换新密钥，旧密钥立即作废；\n");
         b.append("4. 每调一次接口，手机界面立刻上锁（见开头那条说明），60 秒没新请求自动解锁；\n");
-        b.append("   用户也可在遮罩上点「结束 AI 会话」立刻解锁，但会话随之结束、密钥作废。\n");
+        b.append("   用户也可在遮罩上点「结束 AI 会话」立刻解锁，但会话随之结束、密钥作废；\n");
         b.append("5. 想少锁几次：能用一次请求做完的别拆成好几次；不要高频轮询，需要时效就隔 30 秒以上。\n\n");
 
         b.append("—— 失败时按错误码处理（不要瞎猜）——\n");
         b.append("not_in_lan          你不在手机所在 WiFi 网段 → 告诉用户「请确认电脑/手机连的是同一个 WiFi」\n");
         b.append("invalid_key         密钥不对或复制时被截断 → 请用户重新点按钮、把整段文字重新发给你\n");
-        b.append("app_not_foreground  手机 APP 不在前台（切走了/锁屏了）→ 请用户把手机切回「日历闹钟」并点亮屏幕，再重试\n");
         b.append("service_stopped     接口被停（用户点了停止，或密钥连错 8 次自动关闭）→ 请用户重新生成凭证\n");
         b.append("past_time           给的时间已经过去 → 用返回里的 serverTime 重新算一个将来时间再提交\n");
         b.append("not_found           id 不存在（可能已被删）→ 重新 GET /api/alarms 取最新 id\n\n");

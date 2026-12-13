@@ -87,8 +87,9 @@ gradlew.bat :app-local:assembleRelease :app-ai:assembleRelease
 build.bat
 ```
 
-脚本会编译两个模块，并把成品复制到项目根目录，命名为
+脚本会编译两个模块，并把成品复制到 `dist\` 目录（不存在会自动创建），命名为
 `BellCalendar-Local-v<版本>.apk` / `BellCalendar-AI-v<版本>.apk`（版本号取自 `build.gradle` 的 `ext`）。
+所有历史版本 APK 都放在 `dist\`，项目根目录不放 APK。
 如果本机的 JDK / Gradle 不在 PATH 里，复制 `local.bat.example` 为 `local.bat` 填好自己的路径即可
 （该文件已被 `.gitignore` 排除）。
 

@@ -73,9 +73,10 @@ public class MainActivity extends AppCompatActivity {
         rv.setAdapter(adapter);
 
         View fabAdd = findViewById(R.id.fabAdd);
-        // 添加按钮上提：基础 20dp 边距之外，再往屏幕上方移动 1/8 屏高
+        // 添加按钮上提：基础 20dp 边距之外，先上移 1/8 屏高，再往上 1/7 屏高
         ViewGroup.MarginLayoutParams fabLp = (ViewGroup.MarginLayoutParams) fabAdd.getLayoutParams();
-        fabLp.bottomMargin = dp(20) + getResources().getDisplayMetrics().heightPixels / 8;
+        int h = getResources().getDisplayMetrics().heightPixels;
+        fabLp.bottomMargin = dp(20) + h / 8 + h / 7;
         fabAdd.setLayoutParams(fabLp);
         fabAdd.setOnClickListener(v ->
                 startActivity(new Intent(this, EditActivity.class)));

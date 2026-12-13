@@ -258,7 +258,25 @@ public class ApiServer {
     private boolean isLanClient(String ip) {
         if (ip == null || ip.isEmpty()) return false;
         if (ip.equals("127.0.0.1") || ip.equals("::1") || ip.equals("0.0.0.0")) return true;
-        return inSubnet(ip, lanIp, prefixLen);
+        // 放宽：不再按严格掩码切分子网（172.16.4.78 与 172.16.2.56 经交换机互通，
+        // 按 /24 会被误判成不同段）。只要是 RFC1918 私有地址就放行——
+        // 请求能到达本服务本身就说明网络是通的；真连不上时请求到不了，AI 侧会收到连接失败。
+        return isPrivateIp(ip);
+    }
+
+    /** RFC1918 私有地址：10/8、172.16/12、192.168/16 */
+    private static boolean isPrivateIp(String ip) {
+        try {
+            byte[] b = InetAddress.getByName(ip).getAddress();
+            if (b.length != 4) return false;
+            int a = b[0] & 0xFF, c = b[1] & 0xFF;
+            if (a == 10) return true;
+            if (a == 172 && c >= 16 && c <= 31) return true;
+            if (a == 192 && c == 168) return true;
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static String normIp(String ip) {
@@ -316,7 +334,8 @@ public class ApiServer {
         // 验证 1：同一局域网
         if (!isLanClient(ip)) {
             send(out, 403, errorJson("not_in_lan",
-                    "只允许同一局域网（同一 WiFi 网段）的设备访问，当前来源 " + ip));
+                    "连接不上：来源 " + ip + " 不是内网地址。请确认设备与手机在同一局域网"
+                            + "（同一 WiFi 或经交换机互通），且手机 WiFi 已连通"));
             return;
         }
         // 验证 2：密钥

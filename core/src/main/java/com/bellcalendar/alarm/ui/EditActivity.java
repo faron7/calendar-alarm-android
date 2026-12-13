@@ -50,8 +50,8 @@ public class EditActivity extends AppCompatActivity {
 
     private AlarmStore.Alarm alarm;
     private EditText etTitle, etNote;
-    private Button btnSnooze, btnRingtone;
-    private CheckBox cbVibrate, cbActive, cbMonthly, cbImportant;
+    private Button btnRingtone;
+    private CheckBox cbVibrate, cbMonthly, cbImportant;
     private Button btnReset;
     private TextView tvPageTitle;
     private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
@@ -89,10 +89,8 @@ public class EditActivity extends AppCompatActivity {
         etTitle = findViewById(R.id.etTitle);
         etNote = findViewById(R.id.etNote);
         timeRows = findViewById(R.id.timeRows);
-        btnSnooze = findViewById(R.id.btnSnooze);
         btnRingtone = findViewById(R.id.btnRingtone);
         cbVibrate = findViewById(R.id.cbVibrate);
-        cbActive = findViewById(R.id.cbActive);
         cbMonthly = findViewById(R.id.cbMonthly);
         cbImportant = findViewById(R.id.cbImportant);
         spSnooze = findViewById(R.id.spSnooze);
@@ -110,7 +108,6 @@ public class EditActivity extends AppCompatActivity {
         etTitle.setText(alarm.title == null ? "" : alarm.title);
         etNote.setText(alarm.note == null ? "" : alarm.note);
         cbVibrate.setChecked(alarm.vibrate);
-        cbActive.setChecked(alarm.active);
         cbMonthly.setChecked(alarm.monthly);
         cbImportant.setChecked(alarm.important);   // 默认（新建/老数据）为 true：重要提醒
         btnRingtone.setText((ringUri.isEmpty() ? "系统默认闹铃" : "已选铃声（点我换）"));
@@ -124,10 +121,6 @@ public class EditActivity extends AppCompatActivity {
                 android.R.layout.simple_spinner_dropdown_item, snoozeTimesLabels());
         spSnoozeTimes.setAdapter(timesAdapter);
         spSnoozeTimes.setSelection(indexOf(snoozeTimesOpts, alarm.snoozeTimes));
-
-        btnSnooze.setOnClickListener(v -> Toast.makeText(this,
-                "间隔和次数都选「从不」则只响一次；否则按间隔再响指定的次数",
-                Toast.LENGTH_SHORT).show());
 
         // ★ 联动（整体策略）：间隔和次数必须同为「从不」或同为「非从不」。
         //   任一个选「从不」→ 另一个强制回「从不」；任一个选非「从不」→ 另一个若为「从不」则补默认值。
@@ -428,7 +421,7 @@ public class EditActivity extends AppCompatActivity {
         alarm.snoozeTimes = snoozeTimes;
         alarm.ringUri = ringUri;
         alarm.vibrate = cbVibrate.isChecked();
-        alarm.active = cbActive.isChecked();
+        alarm.active = true;   // 已去掉「启用这条提醒」勾选框：界面保存的提醒一律启用（接口仍可改 active）
         alarm.monthly = cbMonthly.isChecked();
         alarm.important = cbImportant.isChecked();   // 决定系统日历里那条日程的「重要提醒」开关
         alarm.completed = false;
@@ -546,7 +539,6 @@ public class EditActivity extends AppCompatActivity {
                     spSnooze.setSelection(0);          // 间隔：从不
                     spSnoozeTimes.setSelection(0);     // 次数：从不
                     cbVibrate.setChecked(true);
-                    cbActive.setChecked(true);
                     cbMonthly.setChecked(false);
                     cbImportant.setChecked(true);
                     ringUri = "";

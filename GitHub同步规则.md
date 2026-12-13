@@ -75,12 +75,39 @@ git log --all --diff-filter=A --name-only   # 扫历史，误传过必须 filter
 
 ---
 
-## 六、APK 分发（不入仓库树）
+## 六、APK 分发（随 Release 上传，不进仓库树）
+
+### 6.1 基本原则
 
 - git 历史删不掉，**APK 一旦 push 进仓库就永远留在历史里** → APK 只走 GitHub Releases（tag `v<版本>`），Release 页自动下载 + 恶意软件扫描
-- 分发前扫一遍 APK 确认无泄漏：`grep -ac "口令/邮箱特征词" classes.dex`（APK 里只有签名公钥，私钥在 jks 里，两者分离是签名机制决定的）
 - 编译 **release 版**（不是 debug）；README 写清安装方式：下载 APK → 允许「未知来源安装」
 - 版本号：versionName 对外显示（正式版从 1.0 起算），versionCode 单调递增（覆盖安装的唯一判据）
+- 分发前扫一遍 APK 确认无泄漏：`grep -ac "口令/邮箱特征词" classes.dex`（APK 里只有签名公钥，私钥在 jks 里，两者分离是签名机制决定的）
+
+### 6.2 新版上传、旧版删除（v1.11 起，配合应用内检查更新）
+
+应用内「检查更新」读的是 `GET /repos/{owner}/{repo}/releases/latest`，按附件文件名含 `AI`
+匹配接口版 APK。为让它总能拿到**唯一、最新**的安装包，Release 维护规则改为：
+
+- **同一个 Release（tag = 当前最新版本）**：挂两个附件——
+  `BellCalendar-Local-v<版本>.apk` + `BellCalendar-AI-v<版本>.apk`。
+- **发新版时**：① 新建 tag `v<新版本>` 的 Release，上传该版两个 APK；
+  ② **删除旧版本 Release（含其附件）**，保证仓库里始终只有一个 Release。
+  这样 `releases/latest` 不会返回旧包，也避免历史 APK 长期挂在公开仓库。
+- **只保留最新版**是刻意取舍：本仓库 APK 供自用 / 小范围分发，不提供历史版本回退；
+  需要旧版的用户从本地 `dist\` 取（该目录已被 `.gitignore` 排除，不进仓库）。
+- 上传/删除可用本机会话的 GitHub MCP（无 create_release / upload_asset 工具时），
+  或 `gh release create v<版本> dist/BellCalendar-*.apk` + `gh release delete <旧tag> --yes`；
+  再不行就在 GitHub 网页 Releases 页手动传新版、删旧版。
+
+### 6.3 检查更新的接口契约（改版本号/改名时必须同步核对）
+
+- tag 用 `v<versionName>`（如 `v1.11`）——客户端取 `tag_name` 去掉开头的 `v` 作为版本号。
+- APK 附件名必须含 `AI`（大小写不敏感）且以 `.apk` 结尾，否则接口版检查更新会认为
+  「无可用安装包」而不提示。**本地版附件不要带 AI 字样**，避免误匹配。
+- 接口版下载后做基本校验：大小 > 1MB、文件头 `PK`（zip/apk 标志），防止拿到错误页面。
+- Android 8+ 拉起安装器前先判断 `canRequestPackageInstalls()`，未授权引导到
+  `ACTION_MANAGE_UNKNOWN_APP_SOURCES`。
 
 ---
 
@@ -152,6 +179,10 @@ git log --all --diff-filter=A --name-only   # 扫历史，误传过必须 filter
 - [ ] 提交作者邮箱统一为 `faron@foxmail.com`，历史作者全部为目标身份
 - [ ] 远程有 main 分支，README / LICENSE / .gitignore 三件套齐全
 - [ ] Releases 已放 release 版 APK（仓库树内无 APK）
+- [ ] 当前版本 tag `v<版本>` 的 Release 已挂两个 APK（Local + AI，文件名带版本号）
+- [ ] 旧版本 Release 及其附件已删除，`releases/latest` 只返回最新版本
+- [ ] AI 版附件名含 `AI`，本地版不含（否则接口版检查更新会匹配错或匹配不到）
+- [ ] `build.gradle` / `build.bat` / README / CHANGELOG 的版本号与 Release tag 一致
 - [ ] 隐私政策已放入仓库，含第三方 AI 数据处理与授权声明（本项目接口版仅局域网、
       数据不外发，README「隐私」章节即声明；若上架应用商店须另出独立隐私政策文件）
 - [ ] 代码中无任何硬编码 API key（含大模型密钥）

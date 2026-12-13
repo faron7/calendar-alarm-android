@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bellcalendar.alarm.R;
 import com.bellcalendar.alarm.spi.ApiBridge;
 import com.bellcalendar.alarm.spi.ApiBridges;
+import com.bellcalendar.alarm.spi.UpdateBridges;
 import com.bellcalendar.alarm.util.AlarmScheduler;
 import com.bellcalendar.alarm.util.AlarmStore;
 import com.bellcalendar.alarm.util.DndUtil;
@@ -91,6 +92,9 @@ public class MainActivity extends AppCompatActivity {
 
         setupApiEntry();   // 接口版：把入口交给 app-ai；本地版隐藏
         lockOverlay = ApiBridges.attach(this);   // 接口版：AI 操作期间锁定界面（本地版为 null）
+
+        // 接口版启动时静默检查一次新版本（内部有节流 + 失败静默）；本地版未注册桥，此处无效果
+        UpdateBridges.check(this, true);
 
         if (Build.VERSION.SDK_INT >= 31 && !AlarmScheduler.canExact(this)) {
             tvExactWarn.setVisibility(View.VISIBLE);
@@ -319,6 +323,15 @@ public class MainActivity extends AppCompatActivity {
         // 点地址直接跳浏览器。本地版没有 INTERNET 权限也能开——那是浏览器在联网，不是本应用。
         box.findViewById(R.id.tvAboutGithub).setOnClickListener(v -> openProjectPage());
 
+        // 检查更新：接口版走桥（检查+下载+安装），本地版无网络权限 → 打开浏览器到 Releases 页
+        box.findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> {
+            if (UpdateBridges.available()) {
+                UpdateBridges.check(this, false);
+            } else {
+                openReleasesPage();
+            }
+        });
+
         new AlertDialog.Builder(this)
                 .setView(box)
                 .setPositiveButton("打开项目主页", (d, w) -> openProjectPage())
@@ -327,10 +340,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openProjectPage() {
+        openUrl(PROJECT_URL);
+    }
+
+    /** 本地版检查更新的降级动作：让浏览器去 GitHub Releases 页看最新版（联网的是浏览器） */
+    private void openReleasesPage() {
+        openUrl(PROJECT_URL + "/releases");
+    }
+
+    private void openUrl(String url) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PROJECT_URL)));
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(this, "没有找到可用的浏览器\n" + PROJECT_URL, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "没有找到可用的浏览器\n" + url, Toast.LENGTH_LONG).show();
         }
     }
 

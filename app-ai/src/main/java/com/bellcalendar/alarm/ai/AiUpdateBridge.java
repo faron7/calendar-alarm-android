@@ -1,0 +1,298 @@
+package com.bellcalendar.alarm.ai;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import com.bellcalendar.alarm.spi.UpdateBridge;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
+
+/**
+ * 接口版的「检查更新」实现：从 GitHub Releases 拿最新版本号与 APK，提示后下载并引导安装。
+ *
+ * <p>只下载接口版 APK（文件名含 AI）——两个版本签名不同，装错会被系统拒绝。</p>
+ * <p>全部网络代码只在本类，本地版模块不含此类，dex 里也不会出现网络相关代码。</p>
+ * <p>国内访问 GitHub 不稳定：连接/读取都设短超时，静默检查失败时什么都不做，不打扰用户。</p>
+ */
+public class AiUpdateBridge implements UpdateBridge {
+
+    private static final String API_URL =
+            "https://api.github.com/repos/faron7/calendar-alarm-android/releases/latest";
+    private static final String PREFS = "update_check";
+    private static final String KEY_LAST = "last_ms";
+    // 启动时静默检查的节流间隔：6 小时，避免每次开机都请求
+    private static final long CHECK_INTERVAL = 6 * 60 * 60 * 1000L;
+    private static final int CONNECT_MS = 8000;
+    private static final int READ_MS = 15000;
+
+    private final Context app;
+    private volatile boolean busy;   // 防止重复点击 / 启动时与手动检查叠加
+
+    public AiUpdateBridge(Context app) {
+        this.app = app.getApplicationContext();
+    }
+
+    @Override
+    public void check(final Activity host, final boolean silent) {
+        if (busy) return;
+        SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long last = sp.getLong(KEY_LAST, 0L);
+        long now = System.currentTimeMillis();
+        if (silent && now - last < CHECK_INTERVAL) return;
+        sp.edit().putLong(KEY_LAST, now).apply();
+
+        busy = true;
+        new Thread(() -> {
+            Release latest = fetchLatest();
+            final Release r = latest;
+            host.runOnUiThread(() -> {
+                busy = false;
+                if (r == null) {
+                    if (!silent) toast("检查失败：连不上 GitHub，请稍后再试\n也可到项目主页手动下载");
+                    return;
+                }
+                if (cmpVersion(r.version, localVersion()) <= 0) {
+                    if (!silent) toast("已是最新版本 v" + localVersion());
+                    return;
+                }
+                showUpdateDialog(host, r);
+            });
+        }, "update-check").start();
+    }
+
+    // ==================== 网络 ====================
+
+    private static class Release {
+        String version;      // 如 1.11（已去掉 v）
+        String downloadUrl;  // 接口版 APK 下载地址
+        String notes;        // release body
+    }
+
+    private Release fetchLatest() {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(API_URL).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(CONNECT_MS);
+            conn.setReadTimeout(READ_MS);
+            conn.setRequestProperty("Accept", "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent", "calendar-alarm-android");
+            if (conn.getResponseCode() != 200) return null;
+
+            String json = readText(conn.getInputStream());
+            JSONObject obj = new JSONObject(json);
+            String tag = obj.optString("tag_name", "");
+            String ver = tag.replaceFirst("(?i)^v", "").trim();
+            if (ver.isEmpty()) return null;
+
+            Release rel = new Release();
+            rel.version = ver;
+            rel.notes = obj.optString("body", "");
+            rel.downloadUrl = findAiAsset(obj.optJSONArray("assets"));
+            // 没有对应 APK 附件时也不提示更新（否则点了没法装）
+            return rel.downloadUrl == null ? null : rel;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    /** 在 release 附件里找接口版 APK（文件名含 AI，且是 .apk） */
+    private static String findAiAsset(JSONArray assets) {
+        if (assets == null) return null;
+        for (int i = 0; i < assets.length(); i++) {
+            try {
+                JSONObject a = assets.getJSONObject(i);
+                String name = a.optString("name", "");
+                if (name.toLowerCase(Locale.US).contains("ai")
+                        && name.toLowerCase(Locale.US).endsWith(".apk")) {
+                    return a.optString("browser_download_url", null);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static String readText(InputStream in) throws Exception {
+        byte[] buf = new byte[8192];
+        StringBuilder sb = new StringBuilder();
+        int n;
+        while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+        in.close();
+        return sb.toString();
+    }
+
+    // ==================== 交互 ====================
+
+    private void showUpdateDialog(Activity host, final Release rel) {
+        String notes = rel.notes == null ? "" : rel.notes.trim();
+        if (notes.length() > 300) notes = notes.substring(0, 300) + "…";
+        StringBuilder msg = new StringBuilder();
+        msg.append("发现新版本 v").append(rel.version)
+                .append("，当前 v").append(localVersion()).append("。\n\n");
+        if (!notes.isEmpty()) msg.append(notes).append("\n\n");
+        msg.append("下载的是「接口版」安装包；如果当前装的是本地版，请到项目主页手动下载。");
+
+        new AlertDialog.Builder(host)
+                .setTitle("有新版本")
+                .setMessage(msg.toString())
+                .setPositiveButton("下载更新", (d, w) -> download(host, rel))
+                .setNegativeButton("稍后", null)
+                .show();
+    }
+
+    private void download(final Activity host, final Release rel) {
+        final ProgressDialog pd = new ProgressDialog(host);
+        pd.setMessage("正在下载新版本…");
+        pd.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        pd.setCancelable(false);
+        pd.show();
+
+        new Thread(() -> {
+            final File apk = doDownload(rel.downloadUrl, rel.version);
+            host.runOnUiThread(() -> {
+                try { pd.dismiss(); } catch (Exception ignored) {}
+                if (apk == null || !apk.exists()) {
+                    toast("下载失败，请检查网络后重试\n也可到项目主页手动下载");
+                } else {
+                    install(host, apk);
+                }
+            });
+        }, "update-download").start();
+    }
+
+    private File doDownload(String url, String ver) {
+        HttpURLConnection conn = null;
+        try {
+            File dir = new File(app.getFilesDir(), "update");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            File out = new File(dir, "BellCalendar-AI-v" + ver + ".apk");
+
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(CONNECT_MS);
+            conn.setReadTimeout(60000);   // 下载给足时间
+            conn.setRequestProperty("User-Agent", "calendar-alarm-android");
+            if (conn.getResponseCode() != 200) return null;
+
+            byte[] buf = new byte[8192];
+            int total = 0;
+            try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                 FileOutputStream fos = new FileOutputStream(out)) {
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    fos.write(buf, 0, n);
+                    total += n;
+                }
+            }
+            // 简单校验：APK 是 zip 包，开头必须是 PK，且不能太小
+            if (total < 1024 * 1024) {
+                out.delete();
+                return null;
+            }
+            byte[] head = new byte[2];
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(out)) {
+                if (fis.read(head) != 2 || head[0] != 'P' || head[1] != 'K') {
+                    out.delete();
+                    return null;
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void install(Activity host, File apk) {
+        // Android 8+ 需要「安装未知应用」授权，否则系统安装器会直接拒绝
+        if (Build.VERSION.SDK_INT >= 26 && !host.getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(host)
+                    .setTitle("需要先开启安装权限")
+                    .setMessage("系统要求允许本应用安装APK。点「去开启」后找到「日历闹钟/接口版」，"
+                            + "打开「允许安装未知应用」，返回后重新点「检查更新 → 下载更新」即可。")
+                    .setPositiveButton("去开启", (d, w) -> {
+                        try {
+                            Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + host.getPackageName()));
+                            host.startActivity(i);
+                        } catch (Exception e) {
+                            toast("无法打开设置，请到系统设置里手动允许安装未知应用");
+                        }
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+
+        try {
+            Uri uri = FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            host.startActivity(i);
+        } catch (Exception e) {
+            toast("无法打开安装界面：" + e.getMessage());
+        }
+    }
+
+    // ==================== 工具 ====================
+
+    private String localVersion() {
+        try {
+            PackageInfo pi = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+            return pi.versionName == null ? "0" : pi.versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    /** 版本号比较：1.11 > 1.10 > 1.9；返回 1 / 0 / -1 */
+    private static int cmpVersion(String a, String b) {
+        int[] x = nums(a), y = nums(b);
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int p = i < x.length ? x[i] : 0;
+            int q = i < y.length ? y[i] : 0;
+            if (p != q) return p > q ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static int[] nums(String v) {
+        String[] parts = v.replaceFirst("(?i)^v", "").split("\\.");
+        int[] out = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            try { out[i] = Integer.parseInt(parts[i].trim()); } catch (Exception ignored) { out[i] = 0; }
+        }
+        return out;
+    }
+
+    private void toast(String text) {
+        Toast.makeText(app, text, Toast.LENGTH_LONG).show();
+    }
+}

@@ -137,4 +137,14 @@
         android:text="无广告 · 无统计 · 无账号 · MIT 开源协议"
         android:textColor="#FF90A4AE"
         android:textSize="11sp" />
+
+    <Button
+        android:id="@+id/btnCheckUpdate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#FF1565C0"
+        android:text="检查更新"
+        android:textColor="#FFFFFFFF"
+        android:textSize="14sp" />
 </LinearLayout>

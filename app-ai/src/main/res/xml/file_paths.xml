@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 检查更新：只把更新专用目录暴露给系统安装器，不开放其它私有文件 -->
+<paths>
+    <files-path
+        name="update"
+        path="update/" />
+</paths>

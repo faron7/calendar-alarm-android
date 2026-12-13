@@ -5,8 +5,23 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- 检查更新：下载新版 APK 后拉起系统安装器需要（Android 8+） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- 接口版自己的 Application：启动时把接口能力注册进 core 的桥 -->
-    <application android:name="com.bellcalendar.alarm.ai.BellAiApp" />
+    <application android:name="com.bellcalendar.alarm.ai.BellAiApp">
+
+        <!-- 检查更新：把私有目录里下载的 APK 安全授权给系统安装器读取 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
 
 </manifest>

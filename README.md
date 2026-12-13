@@ -50,13 +50,19 @@
 | | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 文件名 | `BellCalendar-Local-v1.10.apk` | `BellCalendar-AI-v1.10.apk` |
+| APK 文件名 | `BellCalendar-Local-v1.11.apk` | `BellCalendar-AI-v1.11.apk` |
 | Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
-| 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（只监听局域网端口，不主动外连） |
+| 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（局域网接口 + 检查更新时访问 GitHub） |
+| 检查更新 | 跳浏览器打开 GitHub Releases 页 | 应用内检查 / 下载 / 安装 |
 | 说明 | 纯本地提醒 / 闹钟 | 多一个「接口服务」按钮，供电脑上的 AI 改日程 |
 
 > 两个包用两把不同的密钥签名，因此**不能互相覆盖安装**；升级时请装同一个版本。
+
+**检查更新**：接口版启动时会静默检查一次新版本（6 小时间隔），也可在「关于」弹窗点
+「检查更新」手动检查。发现新版本后从 GitHub Releases 下载并引导安装（Android 8+ 需先允许
+「安装未知应用」）。本地版无网络权限，按钮会打开浏览器到 Releases 页手动下载。
+国内访问 GitHub 可能不稳定，失败时不影响正常使用，可到项目主页手动下载。
 
 ## 构建
 
@@ -206,7 +212,7 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 ## 版本号规则
 
 - `versionName` 是给人看的：`1.0` → `1.01` → `1.02` …每次 +0.01；
-- `versionCode` 是给系统看的：**必须单调递增**（当前 34），否则覆盖安装会被系统拒绝。
+- `versionCode` 是给系统看的：**必须单调递增**（当前 35），否则覆盖安装会被系统拒绝。
 
 改版本时改 `build.gradle` 顶部的 `ext.appVersionCode / ext.appVersionName`（两个模块都从这里取），
 再改 `build.bat` 的 `set VER=`（只影响成品文件名）。

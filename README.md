@@ -50,7 +50,7 @@
 | | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 文件名 | `BellCalendar-Local-v1.06.apk` | `BellCalendar-AI-v1.06.apk` |
+| APK 文件名 | `BellCalendar-Local-v1.10.apk` | `BellCalendar-AI-v1.10.apk` |
 | Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
 | 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（只监听局域网端口，不主动外连） |
@@ -64,7 +64,7 @@
 
 - JDK 17 或更高（AGP 8.7 要求）
 - Android SDK Platform 34、Build-Tools 34.0.0
-- Gradle 8.7+（仓库里带了 wrapper，也可以直接用系统 gradle）
+- Gradle 8.7+（仓库 wrapper 为 9.8.0，推荐直接用 `./gradlew` / `gradlew.bat`，无需另装）
 
 **命令行**
 
@@ -120,7 +120,7 @@ api.keyPassword=******
 
 **三重校验，缺一不可**
 
-1. **同局域网**：来源 IP 必须与手机 WiFi 同网段（按真实掩码计算），只有 `127.0.0.1` 例外；
+1. **同局域网**：来源 IP 须为 RFC1918 私有地址（`10.x` / `172.16~31.x` / `192.168.x`，不要求与手机同掩码网段，便于交换机互通的不同网段互访），`127.0.0.1` 也放行；
 2. **密钥**：`X-Api-Key` 请求头或 `?key=` 参数；每次开启重新生成，连续错 8 次自动停服；
 3. **会话有效**：用户点「生成连接信息」即授权后台操作——APP 切到后台不影响，只要没点「停止接口」或没被系统杀掉，接口就一直可用（WakeLock 保活）。
 
@@ -206,7 +206,7 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 ## 版本号规则
 
 - `versionName` 是给人看的：`1.0` → `1.01` → `1.02` …每次 +0.01；
-- `versionCode` 是给系统看的：**必须单调递增**（当前 30），否则覆盖安装会被系统拒绝。
+- `versionCode` 是给系统看的：**必须单调递增**（当前 34），否则覆盖安装会被系统拒绝。
 
 改版本时改 `build.gradle` 顶部的 `ext.appVersionCode / ext.appVersionName`（两个模块都从这里取），
 再改 `build.bat` 的 `set VER=`（只影响成品文件名）。

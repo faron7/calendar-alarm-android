@@ -22,10 +22,11 @@ if errorlevel 1 goto :fail
 
 set LOCAL=%PROJ%\app-local\build\outputs\apk\release\app-local-release.apk
 set AI=%PROJ%\app-ai\build\outputs\apk\release\app-ai-release.apk
-set OUT1=%PROJ%\BellCalendar-Local-v%VER%.apk
-set OUT2=%PROJ%\BellCalendar-AI-v%VER%.apk
+if not exist "%PROJ%\dist" mkdir "%PROJ%\dist" >nul
+set OUT1=%PROJ%\dist\BellCalendar-Local-v%VER%.apk
+set OUT2=%PROJ%\dist\BellCalendar-AI-v%VER%.apk
 
-echo [2/2] 复制成品到项目根目录...
+echo [2/2] 复制成品到 dist 目录...
 copy /y "%LOCAL%" "%OUT1%" >nul
 copy /y "%AI%" "%OUT2%" >nul
 if errorlevel 1 goto :fail

@@ -40,6 +40,7 @@ Thumbs.db
 # ---------- 打包好的成品 / 历史版本存档 ----------
 BellCalendar-*.apk
 Calendar Alarm*.apk
+*.zip
 dist/
 日历闹钟-v*.apk
 日历闹钟-v*.zip

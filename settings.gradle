@@ -16,7 +16,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BellCalendar"
+rootProject.name = "calendar-alarm"
 include ':core'
 include ':app-local'
 include ':app-ai'

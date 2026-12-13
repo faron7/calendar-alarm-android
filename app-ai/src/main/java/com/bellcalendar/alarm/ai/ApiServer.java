@@ -258,8 +258,8 @@ public class ApiServer {
     private boolean isLanClient(String ip) {
         if (ip == null || ip.isEmpty()) return false;
         if (ip.equals("127.0.0.1") || ip.equals("::1") || ip.equals("0.0.0.0")) return true;
-        // 放宽：不再按严格掩码切分子网（172.16.4.78 与 172.16.2.56 经交换机互通，
-        // 按 /24 会被误判成不同段）。只要是 RFC1918 私有地址就放行——
+        // 放宽：不再按严格掩码切分子网（同一交换机下不同 /24 网段也能互通，
+        // 按掩码会被误判成不同段）。只要是 RFC1918 私有地址就放行——
         // 请求能到达本服务本身就说明网络是通的；真连不上时请求到不了，AI 侧会收到连接失败。
         return isPrivateIp(ip);
     }

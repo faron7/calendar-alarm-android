@@ -50,7 +50,7 @@
 | | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 文件名 | `BellCalendar-Local-v1.11.apk` | `BellCalendar-AI-v1.11.apk` |
+| APK 文件名 | `BellCalendar-Local-v1.12.apk` | `BellCalendar-AI-v1.12.apk` |
 | Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
 | 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（局域网接口 + 检查更新时访问 GitHub） |
@@ -212,7 +212,7 @@ core 只负责显示 / 隐藏按钮并转发点击；本地版没有注册，入
 ## 版本号规则
 
 - `versionName` 是给人看的：`1.0` → `1.01` → `1.02` …每次 +0.01；
-- `versionCode` 是给系统看的：**必须单调递增**（当前 35），否则覆盖安装会被系统拒绝。
+- `versionCode` 是给系统看的：**必须单调递增**（当前 36），否则覆盖安装会被系统拒绝。
 
 改版本时改 `build.gradle` 顶部的 `ext.appVersionCode / ext.appVersionName`（两个模块都从这里取），
 再改 `build.bat` 的 `set VER=`（只影响成品文件名）。

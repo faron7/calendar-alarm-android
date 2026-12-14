@@ -19,6 +19,25 @@
         android:textSize="20sp"
         android:textStyle="bold" />
 
+    <CheckBox
+        android:id="@+id/cbActive"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:checked="true"
+        android:text="启用这条提醒"
+        android:textColor="#FF212121"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="关闭后这条提醒不会响，也不会同步到系统日历（已有的日程会被删除）"
+        android:textColor="#FF90A4AE"
+        android:textSize="11sp" />
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -33,6 +33,10 @@ import java.util.Locale;
  * <p>只下载接口版 APK（文件名含 AI）——两个版本签名不同，装错会被系统拒绝。</p>
  * <p>全部网络代码只在本类，本地版模块不含此类，dex 里也不会出现网络相关代码。</p>
  * <p>国内访问 GitHub 不稳定：连接/读取都设短超时，静默检查失败时什么都不做，不打扰用户。</p>
+ *
+ * <p>交互细节：手动检查时显示「正在检查更新…」遮罩；下载带真实进度条；
+ * 下载过的版本会缓存安装包——没安装的话再点「检查更新」直接给「立即安装」按钮，
+ * 不用重新下载一遍。</p>
  */
 public class AiUpdateBridge implements UpdateBridge {
 
@@ -40,6 +44,8 @@ public class AiUpdateBridge implements UpdateBridge {
             "https://api.github.com/repos/faron7/calendar-alarm-android/releases/latest";
     private static final String PREFS = "update_check";
     private static final String KEY_LAST = "last_ms";
+    private static final String KEY_DL_VER = "dl_ver";    // 已下载缓存的版本号
+    private static final String KEY_DL_FILE = "dl_file";  // 已下载缓存的 APK 路径
     // 启动时静默检查的节流间隔：6 小时，避免每次开机都请求
     private static final long CHECK_INTERVAL = 6 * 60 * 60 * 1000L;
     private static final int CONNECT_MS = 8000;
@@ -62,11 +68,16 @@ public class AiUpdateBridge implements UpdateBridge {
         sp.edit().putLong(KEY_LAST, now).apply();
 
         busy = true;
+        // 手动检查：显示「正在检查更新…」遮罩（静默启动检查不打扰用户）
+        final ProgressDialog checking = silent ? null : makeCheckingDialog(host);
         new Thread(() -> {
             Release latest = fetchLatest();
             final Release r = latest;
             host.runOnUiThread(() -> {
                 busy = false;
+                if (checking != null) {
+                    try { checking.dismiss(); } catch (Exception ignored) {}
+                }
                 if (r == null) {
                     if (!silent) toast("检查失败：连不上 GitHub，请稍后再试\n也可到项目主页手动下载");
                     return;
@@ -78,6 +89,16 @@ public class AiUpdateBridge implements UpdateBridge {
                 showUpdateDialog(host, r);
             });
         }, "update-check").start();
+    }
+
+    /** 检查中的遮罩：不可取消，避免用户以为卡死 */
+    private ProgressDialog makeCheckingDialog(Activity host) {
+        ProgressDialog pd = new ProgressDialog(host);
+        pd.setMessage("正在检查更新…");
+        pd.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        pd.setCancelable(false);
+        pd.show();
+        return pd;
     }
 
     // ==================== 网络 ====================
@@ -155,26 +176,46 @@ public class AiUpdateBridge implements UpdateBridge {
         if (!notes.isEmpty()) msg.append(notes).append("\n\n");
         msg.append("下载的是「接口版」安装包；如果当前装的是本地版，请到项目主页手动下载。");
 
-        new AlertDialog.Builder(host)
+        SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String cachedVer = sp.getString(KEY_DL_VER, "");
+        File cachedFile = cachedVer.equals(rel.version)
+                ? new File(sp.getString(KEY_DL_FILE, "")) : null;
+        final boolean hasCached = cachedFile != null && cachedFile.exists();
+
+        AlertDialog.Builder b = new AlertDialog.Builder(host)
                 .setTitle("有新版本")
-                .setMessage(msg.toString())
-                .setPositiveButton("下载更新", (d, w) -> download(host, rel))
-                .setNegativeButton("稍后", null)
-                .show();
+                .setMessage(msg.toString());
+
+        if (hasCached) {
+            // 已下载过该版本：直接给「立即安装」，不用重新下载
+            b.setPositiveButton("立即安装", (d, w) -> install(host, cachedFile))
+             .setNeutralButton("重新下载", (d, w) -> {
+                 sp.edit().remove(KEY_DL_VER).remove(KEY_DL_FILE).apply();
+                 download(host, rel);
+             })
+             .setNegativeButton("稍后", null);
+        } else {
+            b.setPositiveButton("下载更新", (d, w) -> download(host, rel))
+             .setNegativeButton("稍后", null);
+        }
+        b.show();
     }
 
     private void download(final Activity host, final Release rel) {
         final ProgressDialog pd = new ProgressDialog(host);
-        pd.setMessage("正在下载新版本…");
-        pd.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);   // 真实进度条
         pd.setCancelable(false);
+        pd.setMessage("正在下载 v" + rel.version + "…");
         pd.show();
 
         new Thread(() -> {
-            final File apk = doDownload(rel.downloadUrl, rel.version);
+            final File apk = doDownload(rel.downloadUrl, rel.version, pd, host);
             host.runOnUiThread(() -> {
                 try { pd.dismiss(); } catch (Exception ignored) {}
                 if (apk == null || !apk.exists()) {
+                    // 下载失败：清掉可能损坏的缓存记录
+                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                            .edit().remove(KEY_DL_VER).remove(KEY_DL_FILE).apply();
                     toast("下载失败，请检查网络后重试\n也可到项目主页手动下载");
                 } else {
                     install(host, apk);
@@ -183,7 +224,11 @@ public class AiUpdateBridge implements UpdateBridge {
         }, "update-download").start();
     }
 
-    private File doDownload(String url, String ver) {
+    /**
+     * 下载 APK 并带进度（content-length 已知时按百分比推进；未知时显示不确定进度）。
+     * 成功返回文件并记录缓存版本，失败返回 null。
+     */
+    private File doDownload(String url, String ver, ProgressDialog pd, Activity host) {
         HttpURLConnection conn = null;
         try {
             File dir = new File(app.getFilesDir(), "update");
@@ -197,14 +242,33 @@ public class AiUpdateBridge implements UpdateBridge {
             conn.setRequestProperty("User-Agent", "calendar-alarm-android");
             if (conn.getResponseCode() != 200) return null;
 
+            int contentLen = conn.getContentLength();
+            final boolean indeterminate = contentLen <= 0;
+            host.runOnUiThread(() -> {
+                try {
+                    if (indeterminate) pd.setIndeterminate(true);
+                    else { pd.setIndeterminate(false); pd.setMax(100); }
+                } catch (Exception ignored) {}
+            });
+
             byte[] buf = new byte[8192];
             int total = 0;
+            final int[] lastPct = {-1};
             try (InputStream in = new BufferedInputStream(conn.getInputStream());
                  FileOutputStream fos = new FileOutputStream(out)) {
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     fos.write(buf, 0, n);
                     total += n;
+                    if (!indeterminate) {
+                        int pct = (int) ((total * 100L) / contentLen);
+                        if (pct != lastPct[0]) {          // 只在实际变化时刷新 UI
+                            lastPct[0] = pct;
+                            host.runOnUiThread(() -> {
+                                try { pd.setProgress(pct); } catch (Exception ignored) {}
+                            });
+                        }
+                    }
                 }
             }
             // 简单校验：APK 是 zip 包，开头必须是 PK，且不能太小
@@ -219,6 +283,10 @@ public class AiUpdateBridge implements UpdateBridge {
                     return null;
                 }
             }
+            // 记录缓存版本与路径：之后点「检查更新」直接给「立即安装」，不用重下
+            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_DL_VER, ver).putString(KEY_DL_FILE, out.getAbsolutePath())
+                    .apply();
             return out;
         } catch (Exception e) {
             return null;
@@ -233,7 +301,7 @@ public class AiUpdateBridge implements UpdateBridge {
             new AlertDialog.Builder(host)
                     .setTitle("需要先开启安装权限")
                     .setMessage("系统要求允许本应用安装APK。点「去开启」后找到「日历闹钟/接口版」，"
-                            + "打开「允许安装未知应用」，返回后重新点「检查更新 → 下载更新」即可。")
+                            + "打开「允许安装未知应用」，返回后重新点「检查更新 → 立即安装」即可。")
                     .setPositiveButton("去开启", (d, w) -> {
                         try {
                             Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

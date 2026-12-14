@@ -48,6 +48,12 @@ public class ImportActivity extends AppCompatActivity {
     private static final int REQ_CALENDAR = 300;
     private static final int DAYS = 7;
 
+    /** 与 SystemCalendarUtil.TAG_PREFIX 一致：本 APP 写入系统日历的日程标题前缀 */
+    private static final String TAG_PREFIX = "[日历闹钟] ";
+    /** 日历标题里「多时间/贪睡再响」后缀，匹配时要去掉 */
+    private static final java.util.regex.Pattern SUFFIX_PAT =
+            java.util.regex.Pattern.compile("（(?:时间|再响)\\d+）$");
+
     public static class CalItem {
         public String title;
         public long startMs;
@@ -122,6 +128,16 @@ public class ImportActivity extends AppCompatActivity {
         Calendar to = Calendar.getInstance();
         to.add(Calendar.DAY_OF_YEAR, DAYS);
 
+        // 已建好的闹钟集合：标题 + 每个提醒时间 做唯一项。
+        // 本 APP 写入系统日历的日程标题带 [日历闹钟] 前缀，命中即视为"已导入过"，从列表里隐藏，
+        // 防止同一条日程被反复导入出无数个重复闹钟。
+        java.util.Set<String> built = new java.util.HashSet<>();
+        for (AlarmStore.Alarm a : AlarmStore.load(this)) {
+            for (long t : a.triggerAtList) {
+                built.add(a.title + "\u0001" + t);
+            }
+        }
+
         Uri uri = CalendarContract.Events.CONTENT_URI;
         String[] proj = {
                 CalendarContract.Events.TITLE,
@@ -133,16 +149,26 @@ public class ImportActivity extends AppCompatActivity {
         String[] args = {String.valueOf(from.getTimeInMillis()), String.valueOf(to.getTimeInMillis())};
         String sort = CalendarContract.Events.DTSTART + " ASC";
 
+        int hidden = 0;
         try (Cursor cur = getContentResolver().query(uri, proj, sel, args, sort)) {
             SimpleDateFormat df = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA);
             if (cur != null) {
                 int iTitle = cur.getColumnIndex(CalendarContract.Events.TITLE);
                 int iStart = cur.getColumnIndex(CalendarContract.Events.DTSTART);
                 while (cur.moveToNext()) {
+                    String rawTitle = cur.getString(iTitle);
+                    long startMs = cur.getLong(iStart);
+                    // 本 APP 创建的日程：去掉前缀与「时间N/再响N」后缀后与本地闹钟比对
+                    if (rawTitle != null && rawTitle.startsWith(TAG_PREFIX)) {
+                        String base = SUFFIX_PAT.matcher(rawTitle.substring(TAG_PREFIX.length())).replaceAll("");
+                        if (built.contains(base + "\u0001" + startMs)) {
+                            hidden++;
+                            continue;   // 已建好闹钟的日程，导入列表里不可见
+                        }
+                    }
                     CalItem it = new CalItem();
-                    it.title = cur.getString(iTitle);
-                    if (it.title == null) it.title = "（无标题）";
-                    it.startMs = cur.getLong(iStart);
+                    it.title = rawTitle == null ? "（无标题）" : rawTitle;
+                    it.startMs = startMs;
                     items.add(it);
                 }
             }
@@ -151,7 +177,9 @@ public class ImportActivity extends AppCompatActivity {
         }
         adapter.notifyDataSetChanged();
         if (items.isEmpty()) {
-            Toast.makeText(this, "未来 " + DAYS + " 天内没有带时间的日程", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, hidden > 0
+                    ? "未来 " + DAYS + " 天内的日程都已建好闹钟，无需重复导入"
+                    : "未来 " + DAYS + " 天内没有带时间的日程", Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -147,4 +147,14 @@
         android:text="检查更新"
         android:textColor="#FFFFFFFF"
         android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnLicense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#FF78909C"
+        android:text="开源许可（MIT）"
+        android:textColor="#FFFFFFFF"
+        android:textSize="14sp" />
 </LinearLayout>

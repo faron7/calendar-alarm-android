@@ -45,6 +45,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        IconUpdater.update(this);   // 冷启动即刷新桌面图标日期（华为 launcher 有缓存，靠多调用点兜底）
 
         rv = findViewById(R.id.rv);
         tvEmpty = findViewById(R.id.tvEmpty);
@@ -74,10 +75,10 @@ public class MainActivity extends AppCompatActivity {
         rv.setAdapter(adapter);
 
         View fabAdd = findViewById(R.id.fabAdd);
-        // 添加按钮上提：基础 20dp 边距之外，先上移 1/8 屏高，再往上 1/7 屏高
+        // 添加按钮位置：基础 20dp 边距之外，先上移 1/9 屏高，再往上 1/7 屏高
         ViewGroup.MarginLayoutParams fabLp = (ViewGroup.MarginLayoutParams) fabAdd.getLayoutParams();
         int h = getResources().getDisplayMetrics().heightPixels;
-        fabLp.bottomMargin = dp(20) + h / 8 + h / 7;
+        fabLp.bottomMargin = dp(20) + h / 9 + h / 7;
         fabAdd.setLayoutParams(fabLp);
         fabAdd.setOnClickListener(v ->
                 startActivity(new Intent(this, EditActivity.class)));
@@ -330,6 +331,22 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 openReleasesPage();
             }
+        });
+
+        // 开源许可全文（MIT）：APK 内置 LICENSE 副本，满足「所有副本须含许可声明」
+        box.findViewById(R.id.btnLicense).setOnClickListener(v -> {
+            StringBuilder sb = new StringBuilder();
+            try (java.io.InputStream in = getResources().openRawResource(R.raw.license);
+                 java.io.BufferedReader br = new java.io.BufferedReader(
+                         new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            } catch (Exception ignored) {}
+            new AlertDialog.Builder(this)
+                    .setTitle("开源许可（MIT）")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("知道了", null)
+                    .show();
         });
 
         new AlertDialog.Builder(this)

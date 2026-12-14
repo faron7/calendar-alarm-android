@@ -183,10 +183,13 @@ GitHub MCP（调工具，确认令牌账号与仓库状态）：
 2. `get_file_contents(owner=faron7, repo=calendar-alarm-android, path=/)` → `409 Git Repository is empty` = 空仓库；能列出文件 = 已有内容
 3. `list_releases(...)` → 记下现有 tag，供 8.4 删旧用
 
-> **实测基准（2026-12-14）**：`get_me` 已是 `faron7`（旧「账号错」结论已过时），仓库空、无 Release，
-> 但 MCP 写操作返回 `403 Resource not accessible by integration`，且 MCP **无 create_release / upload_asset 工具**；
-> 本机无 git 凭据 / gh / SSH，无 PAT 环境变量。**当前唯一能推代码的通道是让用户在本机终端登录一次（通道 A），
-> 或用户提供 PAT（通道 B）；Release/APK 只能靠网页（通道 D）或 PAT + REST（通道 B）。**
+> **实测基准（2026-12-14 更新）**：`get_me` = `faron7`，仓库空、无 Release。MCP 写操作 403、无 Release 工具。
+> 本机用户 cmd 无 git / 无 winget，但已装 **gh CLI 2.107.0** 并完成 `gh auth login`（网页验证，账号 faron7，
+> token scopes 含 repo/workflow，存在系统 keyring）。WorkBuddy 侧可读到该登录态（`gh auth status` 显示 faron7，
+> `gh auth token` 可取到 token）。**当前可用通道：gh（通道 B+）—— `gh` 走 api.github.com 通，
+> git push 必须带代理（`http.proxy=http://127.0.0.1:8299`，端口会变，以 `env | grep -i proxy` 为准；
+> 不带代理会 Connection reset）。** 网页授权的终端最后报 "Unable to find git executable in PATH" 不影响 gh 登录。
+> 旧基准（MCP 403 / 无 gh）已过时。
 
 ### 8.2 通道能力矩阵（按 8.1 探测结果选）
 

@@ -167,19 +167,32 @@ public class AlarmStore {
         save(c, list);
     }
 
-    /** 排序：正常的按「最近未响时间」升序；已完成 / 已过期的排底下 */
+    /**
+     * 排序分三组，组内按「最近未响时间」升序：
+     *   ① 启用的（active && !completed）
+     *   ② 停用的（!active && !completed）—— 用户手动关掉开关的，沉到启用项下面
+     *   ③ 已完成的（completed）—— 永远在最后
+     * 已过期但应响的提醒仍留在第①组，只是组内靠后（ta<=now）；这样「过期未响」不会混进停用组。
+     */
     public static List<Alarm> sorted(Context c) {
         List<Alarm> list = load(c);
         final long now = System.currentTimeMillis();
         Collections.sort(list, (a, b) -> {
+            int ga = group(a), gb = group(b);
+            if (ga != gb) return Integer.compare(ga, gb);
             long ta = nearestUnfired(a, now);
             long tb = nearestUnfired(b, now);
-            boolean aBottom = a.completed || ta <= now;
-            boolean bBottom = b.completed || tb <= now;
-            if (aBottom != bBottom) return aBottom ? 1 : -1;
+            boolean aOver = ta <= now, bOver = tb <= now;
+            if (aOver != bOver) return aOver ? 1 : -1;   // 同一组内：未过期的在前
             return Long.compare(ta, tb);
         });
         return list;
+    }
+
+    /** 排序分组：0=启用（含过期未响）、1=停用、2=已完成 */
+    private static int group(Alarm a) {
+        if (a.completed) return 2;
+        return a.active ? 0 : 1;
     }
 
     /**

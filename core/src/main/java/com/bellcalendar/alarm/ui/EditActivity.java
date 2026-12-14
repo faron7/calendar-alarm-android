@@ -51,7 +51,7 @@ public class EditActivity extends AppCompatActivity {
     private AlarmStore.Alarm alarm;
     private EditText etTitle, etNote;
     private Button btnRingtone;
-    private CheckBox cbVibrate, cbMonthly, cbImportant;
+    private CheckBox cbActive, cbVibrate, cbMonthly, cbImportant;
     private Button btnReset;
     private TextView tvPageTitle;
     private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
@@ -90,6 +90,7 @@ public class EditActivity extends AppCompatActivity {
         etNote = findViewById(R.id.etNote);
         timeRows = findViewById(R.id.timeRows);
         btnRingtone = findViewById(R.id.btnRingtone);
+        cbActive = findViewById(R.id.cbActive);
         cbVibrate = findViewById(R.id.cbVibrate);
         cbMonthly = findViewById(R.id.cbMonthly);
         cbImportant = findViewById(R.id.cbImportant);
@@ -107,6 +108,7 @@ public class EditActivity extends AppCompatActivity {
 
         etTitle.setText(alarm.title == null ? "" : alarm.title);
         etNote.setText(alarm.note == null ? "" : alarm.note);
+        cbActive.setChecked(alarm.active);   // 新建默认勾选（构造器传 true），编辑时显示当前启用状态
         cbVibrate.setChecked(alarm.vibrate);
         cbMonthly.setChecked(alarm.monthly);
         cbImportant.setChecked(alarm.important);   // 默认（新建/老数据）为 true：重要提醒
@@ -421,7 +423,7 @@ public class EditActivity extends AppCompatActivity {
         alarm.snoozeTimes = snoozeTimes;
         alarm.ringUri = ringUri;
         alarm.vibrate = cbVibrate.isChecked();
-        alarm.active = true;   // 已去掉「启用这条提醒」勾选框：界面保存的提醒一律启用（接口仍可改 active）
+        alarm.active = cbActive.isChecked();   // 启用开关：关掉则只存数据、不排闹钟、不进系统日历
         alarm.monthly = cbMonthly.isChecked();
         alarm.important = cbImportant.isChecked();   // 决定系统日历里那条日程的「重要提醒」开关
         alarm.completed = false;
@@ -462,28 +464,31 @@ public class EditActivity extends AppCompatActivity {
             return;
         }
 
-        // 有日历写权限就同步到系统日历（更新时先删旧事件）；无权限也不阻塞本地保存
+        // ★ 启用开关决定「闹钟 + 系统日历」两通道是否写入：
+        //   停用：只存数据，取消本地闹钟，并删掉这条之前可能存在的系统日历日程（新建时没有则无操作）
+        //   启用：排本地闹钟 + 同步系统日历（更新时先删旧事件）；无日历权限也不阻塞本地保存
         String oldIds = alarm.calEventIds;
-        if (SystemCalendarUtil.hasWritePermission(this)) {
-            alarm.calEventIds = SystemCalendarUtil.updateAlarm(this, alarm, oldIds);
-        } else {
-            // 首次保存，申请写日历权限；授权回调里补写系统日历
-            ActivityCompat.requestPermissions(this,
-                    new String[]{android.Manifest.permission.WRITE_CALENDAR},
-                    REQ_CALENDAR_WRITE);
-        }
-
-        AlarmStore.save(this, alarm);
         if (alarm.active) {
+            if (SystemCalendarUtil.hasWritePermission(this)) {
+                alarm.calEventIds = SystemCalendarUtil.updateAlarm(this, alarm, oldIds);
+            } else {
+                // 首次保存，申请写日历权限；授权回调里补写系统日历
+                ActivityCompat.requestPermissions(this,
+                        new String[]{android.Manifest.permission.WRITE_CALENDAR},
+                        REQ_CALENDAR_WRITE);
+            }
             AlarmScheduler.schedule(this, alarm);
         } else {
             AlarmScheduler.cancel(this, alarm.id);
             SystemCalendarUtil.deleteForAlarm(this, alarm);
             alarm.calEventIds = "";
-            AlarmStore.save(this, alarm);
         }
-        Toast.makeText(this, "已保存：" + fmtFull(alarm.triggerAt)
-                        + (alarm.calEventIds.isEmpty() ? "\n（未授权日历，关APP后可能不响）" : "\n（已同步系统日历，关APP也响）"),
+
+        AlarmStore.save(this, alarm);
+        String saveTip = !alarm.active ? "\n（已停用：不会响，也不进系统日历）"
+                : (alarm.calEventIds.isEmpty() ? "\n（未授权日历，关APP后可能不响）"
+                   : "\n（已同步系统日历，关APP也响）");
+        Toast.makeText(this, "已保存：" + fmtFull(alarm.triggerAt) + saveTip,
                 Toast.LENGTH_LONG).show();
         com.bellcalendar.alarm.widget.AlarmWidget.updateAll(this);
         setResult(RESULT_OK);
@@ -495,10 +500,14 @@ public class EditActivity extends AppCompatActivity {
         super.onRequestPermissionsResult(code, p, g);
         if (code == REQ_CALENDAR_WRITE && g.length > 0
                 && g[0] == PackageManager.PERMISSION_GRANTED) {
-            // 用户刚授权，把这条提醒补写进系统日历
-            String ids = SystemCalendarUtil.writeAlarm(this, alarm);
-            alarm.calEventIds = ids;
-            AlarmStore.save(this, alarm);
+            // 用户刚授权：仅「启用」的提醒补写进系统日历；停用的一条都不写
+            if (alarm.active) {
+                String ids = SystemCalendarUtil.writeAlarm(this, alarm);
+                alarm.calEventIds = ids;
+                AlarmStore.save(this, alarm);
+            } else {
+                alarm.calEventIds = "";
+            }
             com.bellcalendar.alarm.widget.AlarmWidget.updateAll(this);
         }
     }
@@ -538,6 +547,7 @@ public class EditActivity extends AppCompatActivity {
                     seedTimeRows(null);   // 清空所有时间行
                     spSnooze.setSelection(0);          // 间隔：从不
                     spSnoozeTimes.setSelection(0);     // 次数：从不
+                    cbActive.setChecked(true);         // 启用：默认勾选
                     cbVibrate.setChecked(true);
                     cbMonthly.setChecked(false);
                     cbImportant.setChecked(true);

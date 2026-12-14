@@ -43,6 +43,9 @@ captures/
 .DS_Store
 Thumbs.db
 
+# ---------- 原始截图（未打码，含真机提醒 / 局域网 IP / 接口密钥 / 状态栏，绝不入库）----------
+PIC/
+
 # ---------- 打包好的成品 / 历史版本存档 ----------
 BellCalendar-*.apk
 Calendar Alarm*.apk

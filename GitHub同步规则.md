@@ -2,8 +2,8 @@
 
 > 适用范围：**仅适用于 calendar-alarm 项目**（作者 faron7、仓库 `faron7/calendar-alarm-android`、单仓库三模块 `:core` / `:app-local` / `:app-ai`），不作为其它项目的通用规则。
 > 来源：calendar-alarm 项目 2026-12 实战沉淀，整合通用发布规则与本机环境约束。
-> 使用方式：每次 push 前逐条过「第 10 节自检清单」，全部打勾才能推。
-> 配套技能：`github-sync-rules`（对话中说「同步到 GitHub」自动调用）。
+> 使用方式：**先按「第 8 节」探测环境、选通道执行并验证，再逐条过「第 10 节自检清单」**，全部打勾才算同步完成。
+> 配套技能：`github-sync-rules`（对话中说「同步到 GitHub」自动调用）——技能里第 4 节与本规则第 8 节保持一致，改一处要同步改另一处。
 
 ---
 
@@ -149,15 +149,108 @@ git log --all --diff-filter=A --name-only   # 扫历史，误传过必须 filter
 
 ---
 
-## 八、推送流程（本机环境的现实约束）
+## 八、同步执行流程（先探测 → 选通道 → 执行 → 验证）
 
-本机**没有** SSH 密钥、`~/.git-credentials`、gh CLI，GitHub MCP 连接器令牌是旧账号的（对新仓库 403）。所以：
+> 本节是自包含的：任何任务（新会话 / 子任务）只要按 8.1→8.5 顺序执行，就能把项目正确同步到 GitHub，
+> 不依赖「上次对话里说过什么」。**凭据状态会变，一律以本次探测结果为准，不要照抄历史结论。**
 
-1. **首选**：`git push -u origin main` 让用户在自己的终端跑一次，浏览器登录一次即永久解决
-2. 用户给 PAT（repo 权限）→ 写 Python 脚本走 GitHub REST API 全量推送（文本直读、二进制 base64；注意 API 推送会压成单提交、丢失本地历史）
-3. **不要**为「顺便推一下」用 MCP `push_files` 硬推中文内容——终端 GBK 乱码风险，且 MB 级二进制截图塞不进工具参数
+### 8.0 写死的参数（不要猜、不要改）
 
-推送后验证：`git ls-remote --heads origin` 有输出 = 成功。
+| 项 | 值 |
+|---|---|
+| owner / repo | `faron7` / `calendar-alarm-android` |
+| 分支 | `main` |
+| remote | `https://github.com/faron7/calendar-alarm-android.git` |
+| git 作者 | `faron7 <faron@foxmail.com>`（提交时 `-c user.name=faron7 -c user.email=faron@foxmail.com`） |
+| 版本号 | 读 `build.gradle` 的 `appVersionName`（当前 `1.12`）；tag = `v` + 版本号 |
+| APK | `dist/BellCalendar-Local-v<版本>.apk`、`dist/BellCalendar-AI-v<版本>.apk` |
+
+### 8.1 第 0 步：环境探测（每次同步必须先跑，决定走哪条通道）
+
+本地（在项目目录执行）：
+```
+git status --short                      # 必须干净（只有本次要提交的改动）
+git log --oneline -3                    # 确认本地最新提交
+git ls-remote --heads origin            # 有 main = 已推过；无输出 = 空仓库或没凭据
+git config --global credential.helper   # 有值 = 凭据助手已配
+ls ~/.git-credentials ~/.ssh/*.pub 2>/dev/null   # 有无凭据文件 / SSH 公钥
+command -v gh                           # 有无 gh CLI
+env | grep -Ei 'GH_TOKEN|GITHUB_TOKEN'  # 有无 PAT（只看是否 set，别打印值）
+```
+
+GitHub MCP（调工具，确认令牌账号与仓库状态）：
+1. `get_me` → `login` 必须是 `faron7`；不是 = 令牌账号错，MCP 通道作废
+2. `get_file_contents(owner=faron7, repo=calendar-alarm-android, path=/)` → `409 Git Repository is empty` = 空仓库；能列出文件 = 已有内容
+3. `list_releases(...)` → 记下现有 tag，供 8.4 删旧用
+
+> **实测基准（2026-12-14）**：`get_me` 已是 `faron7`（旧「账号错」结论已过时），仓库空、无 Release，
+> 但 MCP 写操作返回 `403 Resource not accessible by integration`，且 MCP **无 create_release / upload_asset 工具**；
+> 本机无 git 凭据 / gh / SSH，无 PAT 环境变量。**当前唯一能推代码的通道是让用户在本机终端登录一次（通道 A），
+> 或用户提供 PAT（通道 B）；Release/APK 只能靠网页（通道 D）或 PAT + REST（通道 B）。**
+
+### 8.2 通道能力矩阵（按 8.1 探测结果选）
+
+| 通道 | 推代码 | 建 Release / 上传 APK | 适用条件 |
+|---|---|---|---|
+| **A 用户终端 git push** | ✅ 保留完整历史 | ❌ 需另走 D/B | `git ls-remote` 能成功，或用户愿在终端登录一次（**首选**） |
+| **B PAT + git / REST** | ✅（git 保留历史 / REST 丢历史） | ✅ REST 可做 | 用户提供了 PAT（classic 勾 `repo`，或 fine-grained 给 `Contents:write`+`Releases:write`） |
+| C GitHub MCP | △ 仅 `push_files` 推文本，塞不下 MB 级截图；403 时不可用 | ❌ 无工具 | 仅当 8.1 探测确认写操作不再 403 |
+| **D 网页手动** | ❌ | ✅ 新建 Release、传 APK、删旧 Release | 任何情况下的最后兜底，无需凭据 |
+
+### 8.3 推代码（选一条通道执行）
+
+**通道 A（首选）**：
+```
+cd "E:/WorkBuddy/编程开发/Android开发/calendar-alarm"
+git -c user.name=faron7 -c user.email=faron@foxmail.com push -u origin main
+git ls-remote --heads origin     # 必须看到 main 指向新提交
+```
+首次会弹浏览器登录，登一次即长期有效。若 push「无输出但 exit 0」且 `ls-remote` 仍空 → **没登成功，不算同步**。
+
+**通道 B（PAT）**——PAT 用环境变量传入，禁止写进仓库、日志、提交信息：
+```
+read -rs GH_PAT && export GH_PAT          # 交互式读入，不进 shell 历史
+git push "https://faron7:${GH_PAT}@github.com/faron7/calendar-alarm-android.git" main
+```
+git push 保留完整历史，优于 REST 逐文件推送（REST 会把所有文件压成单提交、丢历史；**仅空仓库时**可用 REST 兜底）。
+
+**通道 C（MCP，仅当探测确认可写）**：用 `push_files` 一次推多个文本文件；中文 UTF-8 正常，别再相信「MCP 推中文乱码」的旧说法。限制：MB 级截图塞不进参数、不能建 Release、403 时直接失败——遇任一限制就转 A/B/D。
+
+### 8.4 Release 与 APK（独立步骤，最容易漏；推完代码 ≠ 同步完成）
+
+应用内「检查更新」读 `releases/latest`，**Release 没传 APK，功能就是空壳**。MCP 无 Release 工具、本机无 gh，所以：
+
+**通道 D（网页，最省事）**：GitHub 仓库页 → Releases → `Draft a new release` → tag 填 `v<版本>`（如 `v1.12`）→ 标题/说明（可贴 CHANGELOG）→ 拖入 `dist/` 里两个 APK → 发布 → **删掉旧 Release**（保证 latest 唯一）。
+
+**通道 B（PAT + REST）**：
+```
+# 建 Release（返回 JSON 里的 id 供上传用）
+curl -sS -X POST -H "Authorization: Bearer $GH_PAT" -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/faron7/calendar-alarm-android/releases \
+  -d '{"tag_name":"v1.12","name":"v1.12","body":"见 CHANGELOG.md"}'
+# 传 APK 附件（对每个 APK 执行一次，$RELEASE_ID 为上一步返回的 id）
+curl -sS -X POST -H "Authorization: Bearer $GH_PAT" \
+  -H "Content-Type: application/vnd.android.package-archive" \
+  --data-binary @"dist/BellCalendar-AI-v1.12.apk" \
+  "https://uploads.github.com/repos/faron7/calendar-alarm-android/releases/$RELEASE_ID/assets?name=BellCalendar-AI-v1.12.apk"
+# 删旧 Release
+curl -sS -X DELETE -H "Authorization: Bearer $GH_PAT" \
+  https://api.github.com/repos/faron7/calendar-alarm-android/releases/$OLD_ID
+```
+文件名含 `AI` 的必须是接口版apk，本地版不含——否则应用检查更新会匹配错（见 6.3）。
+
+### 8.5 验证（三处都要验，缺一不算完成）
+
+1. **代码**：`git ls-remote --heads origin` 有 `main` 且指向最新提交；MCP `get_file_contents(path=/)` 能读到 README.md / LICENSE / .gitignore
+2. **Release**：MCP `list_releases` 返回**恰好 1 个** Release、tag = 当前 `v<版本>`；多于 1 个 = 旧版没删干净
+3. **附件**：该 Release 有 2 个 asset（AI + Local，各含版本号）；缺 AI 包 = 检查更新拿不到接口版
+
+### 8.6 失败处理铁律
+
+- `git push` 无输出 + exit 0 **不等于成功**，必须 `git ls-remote` 验证；403 / 认证失败 = 凭据问题，换通道，不要重试碰运气
+- MCP 403 = 集成权限不足，不是「账号错」也不是「稍后能好」；别用 MCP 硬推然后宣称已同步
+- PAT 绝不写进仓库、日志、提交信息、说明文档；用完从 shell 卸载
+- 推代码和传 Release 是两件事，**都做完才算同步完成**
 
 ---
 
@@ -168,7 +261,7 @@ git log --all --diff-filter=A --name-only   # 扫历史，误传过必须 filter
 
 ---
 
-## 十、发布前自检清单（每次同步 GitHub 前过一遍）
+## 十、发布后自检清单（推代码 + 传 Release 都做完后过一遍）
 
 - [ ] LICENSE 已选定，GitHub 页面自动识别 MIT 协议
 - [ ] `.gitignore` 覆盖 jks / key / env / local.properties / `*.zip` / 操作记录 md
@@ -189,6 +282,10 @@ git log --all --diff-filter=A --name-only   # 扫历史，误传过必须 filter
 - [ ] AI / 接口版后端地址与密钥不在公开仓库
 - [ ] 商店版与开源版信息一致
 - [ ] 仓库可见性确认（public / private）无误
+- [ ] 按 8.1 探测过环境，`get_me.login == faron7`（MCP 令牌账号正确）
+- [ ] `git ls-remote --heads origin` 能读到 `main`，指向本地最新提交（推代码通道确实成功）
+- [ ] MCP `list_releases` 返回恰好 1 个 Release、tag = 当前 `v<版本>`（旧版已删）
+- [ ] 该 Release 附件有 2 个：AI 版文件名含 `AI`、本地版不含（检查更新能匹配到）
 - [ ] 本地 `git status` 干净
 
 ---

@@ -80,3 +80,6 @@ NVIDIA Corporation/
 
 # 截图过程临时文件
 _tmp_scr/
+
+# 内部同步脚本
+_sync_via_api.py

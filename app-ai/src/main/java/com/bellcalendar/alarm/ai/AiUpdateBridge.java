@@ -38,6 +38,11 @@ import java.util.Locale;
  * <p>交互细节：手动检查时显示「正在检查更新…」遮罩；下载带真实进度条；
  * 下载过的版本会缓存安装包——没安装的话再点「检查更新」直接给「立即安装」按钮，
  * 不用重新下载一遍。</p>
+ *
+ * <p>安全校验：下载完成后核对 ①字节数与 API 返回的 asset size 一致
+ * ②APK 包名与本应用一致 ③APK 内 versionName 与 Release tag 一致。
+ * 任一不符即删除文件并判失败，防止下载链路被劫持/缓存串包后
+ * 把别的应用（例如小红书）的安装包当成更新装上。</p>
  */
 public class AiUpdateBridge implements UpdateBridge {
 
@@ -124,6 +129,7 @@ public class AiUpdateBridge implements UpdateBridge {
         String version;      // 如 1.11（已去掉 v）
         String downloadUrl;  // 接口版 APK 下载地址
         String notes;        // release body
+        long size;           // API 返回的 APK 字节数，下载后核对
     }
 
     private Release fetchLatest() {
@@ -146,7 +152,7 @@ public class AiUpdateBridge implements UpdateBridge {
             Release rel = new Release();
             rel.version = ver;
             rel.notes = obj.optString("body", "");
-            rel.downloadUrl = findAiAsset(obj.optJSONArray("assets"));
+            rel.downloadUrl = findAiAsset(obj.optJSONArray("assets"), rel);
             // 没有对应 APK 附件时也不提示更新（否则点了没法装）
             return rel.downloadUrl == null ? null : rel;
         } catch (Exception e) {
@@ -156,8 +162,8 @@ public class AiUpdateBridge implements UpdateBridge {
         }
     }
 
-    /** 在 release 附件里找接口版 APK（文件名含 AI，且是 .apk） */
-    private static String findAiAsset(JSONArray assets) {
+    /** 在 release 附件里找接口版 APK（文件名含 AI，且是 .apk），同时记下字节数 */
+    private static String findAiAsset(JSONArray assets, Release rel) {
         if (assets == null) return null;
         for (int i = 0; i < assets.length(); i++) {
             try {
@@ -165,6 +171,7 @@ public class AiUpdateBridge implements UpdateBridge {
                 String name = a.optString("name", "");
                 if (name.toLowerCase(Locale.US).contains("ai")
                         && name.toLowerCase(Locale.US).endsWith(".apk")) {
+                    rel.size = a.optLong("size", 0L);
                     return a.optString("browser_download_url", null);
                 }
             } catch (Exception ignored) {
@@ -226,14 +233,15 @@ public class AiUpdateBridge implements UpdateBridge {
         pd.show();
 
         new Thread(() -> {
-            final File apk = doDownload(rel.downloadUrl, rel.version, pd, host);
+            final File apk = doDownload(rel, pd, host);
             host.runOnUiThread(() -> {
                 try { pd.dismiss(); } catch (Exception ignored) {}
                 if (apk == null || !apk.exists()) {
-                    // 下载失败：清掉可能损坏的缓存记录
+                    // 下载失败或校验不通过：清掉可能损坏的缓存记录
                     app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                             .edit().remove(KEY_DL_VER).remove(KEY_DL_FILE).apply();
-                    toast("下载失败，请检查网络后重试\n也可到项目主页手动下载");
+                    toast("下载失败或安装包校验不通过，已放弃安装。\n"
+                            + "请检查网络后重试，也可到项目主页手动下载");
                 } else {
                     install(host, apk);
                 }
@@ -243,14 +251,19 @@ public class AiUpdateBridge implements UpdateBridge {
 
     /**
      * 下载 APK 并带进度（content-length 已知时按百分比推进；未知时显示不确定进度）。
+     * 下载完做三重校验：字节数对齐 API 的 asset size、包名一致、版本号一致，
+     * 任一不符即删除并返回 null——防止下载链路被劫持/缓存串包后装错应用。
      * 成功返回文件并记录缓存版本，失败返回 null。
      */
-    private File doDownload(String url, String ver, ProgressDialog pd, Activity host) {
+    private File doDownload(Release rel, ProgressDialog pd, Activity host) {
         HttpURLConnection conn = null;
+        File out = null;
         try {
+            String url = rel.downloadUrl;
+            String ver = rel.version;
             File dir = new File(app.getFilesDir(), "update");
             if (!dir.exists() && !dir.mkdirs()) return null;
-            File out = new File(dir, "BellCalendar-AI-v" + ver + ".apk");
+            out = new File(dir, "BellCalendar-AI-v" + ver + ".apk");
 
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setInstanceFollowRedirects(true);
@@ -288,28 +301,39 @@ public class AiUpdateBridge implements UpdateBridge {
                     }
                 }
             }
-            // 简单校验：APK 是 zip 包，开头必须是 PK，且不能太小
-            if (total < 1024 * 1024) {
-                out.delete();
-                return null;
-            }
+            // ===== 三重校验，任一不符即删除文件、拒绝安装 =====
+            // 1) APK 是 zip 包，开头 PK，且不能太小
+            if (total < 1024 * 1024) return reject(out);
             byte[] head = new byte[2];
             try (java.io.FileInputStream fis = new java.io.FileInputStream(out)) {
-                if (fis.read(head) != 2 || head[0] != 'P' || head[1] != 'K') {
-                    out.delete();
-                    return null;
-                }
+                if (fis.read(head) != 2 || head[0] != 'P' || head[1] != 'K') return reject(out);
             }
+            // 2) 字节数与 GitHub API 返回的 asset size 对齐（缓存串包/截断都能挡住）
+            if (rel.size > 0 && total != rel.size) return reject(out);
+            // 3) APK 的真实包名与版本号必须与本应用一致（挡住小红书之类替换包）
+            PackageInfo pi = app.getPackageManager()
+                    .getPackageArchiveInfo(out.getAbsolutePath(), 0);
+            if (pi == null) return reject(out);
+            if (!app.getPackageName().equals(pi.packageName)) return reject(out);
+            if (pi.versionName == null || cmpVersion(pi.versionName, ver) != 0) return reject(out);
+
             // 记录缓存版本与路径：之后点「检查更新」直接给「立即安装」，不用重下
             app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_DL_VER, ver).putString(KEY_DL_FILE, out.getAbsolutePath())
                     .apply();
             return out;
         } catch (Exception e) {
+            if (out != null) out.delete();
             return null;
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    /** 校验不通过：删掉下载文件，返回 null 表示失败 */
+    private static File reject(File out) {
+        if (out != null) out.delete();
+        return null;
     }
 
     private void install(Activity host, File apk) {

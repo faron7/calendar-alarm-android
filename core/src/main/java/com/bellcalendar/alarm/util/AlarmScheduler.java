@@ -60,9 +60,29 @@ public class AlarmScheduler {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
+        // ★ 过去的时间逐个顺延：每月循环 → 下个月同一天；否则 → 明天（与编辑页保存规则一致）。
+        // 不顺延的话，开机/应用更新/守护补挂时拿过去的时间注册，AlarmManager 会「立刻响」——
+        // 就是「9:20 的闹钟在 21:11 重启后马上响」的根因（2026-12-15 用户报告）。
+        long now = System.currentTimeMillis();
+        if (a.triggerAtList.isEmpty()) a.triggerAtList.add(a.triggerAt);
+        boolean shifted = false;
+        for (int i = 0; i < a.triggerAtList.size(); i++) {
+            long t = a.triggerAtList.get(i);
+            if (t < now) {
+                shifted = true;
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.setTimeInMillis(t);
+                cal.add(a.monthly ? java.util.Calendar.MONTH : java.util.Calendar.DAY_OF_YEAR, 1);
+                a.triggerAtList.set(i, cal.getTimeInMillis());
+            }
+        }
+        if (shifted) {
+            a.triggerAt = AlarmStore.nextTriggerAt(a, now);
+            AlarmStore.save(c, a);   // 持久化顺延结果，避免下次开机再顺延
+        }
+
         // 多时间提醒：每个时间各注册一次（requestCode 加偏移避免互相覆盖）
-        java.util.List<Long> times = a.triggerAtList.isEmpty()
-                ? java.util.Collections.singletonList(a.triggerAt) : a.triggerAtList;
+        java.util.List<Long> times = a.triggerAtList;
         for (int i = 0; i < times.size(); i++) {
             long at = times.get(i);
             // ---- 主闹钟：setAlarmClock ----

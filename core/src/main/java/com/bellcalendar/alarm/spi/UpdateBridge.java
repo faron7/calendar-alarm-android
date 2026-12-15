@@ -22,4 +22,16 @@ public interface UpdateBridge {
      *               false = 用户在关于页主动点击（无论结果都给出反馈）
      */
     void check(Activity host, boolean silent);
+
+    /**
+     * 开机后台检查（仅接口版实现）：系统每次启动查一次 GitHub，
+     * 发现比当前新的接口版 APK 就返回版本号（如 "1.14"），否则返回 null。
+     *
+     * <p>不需要 Activity——由 app-ai 的开机接收器调用，发现新版后发通知，
+     * 用户点通知回到主界面再走 {@link #check} 的完整下载安装流程。</p>
+     *
+     * <p>实现要求：每个开机周期最多查一次（用 elapsedRealtime 归零天然区分重启）；
+     * 连不上 GitHub 时返回 null，静默失败不打扰用户。</p>
+     */
+    String checkOnBoot();
 }

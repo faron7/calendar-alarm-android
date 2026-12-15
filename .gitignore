@@ -77,3 +77,6 @@ release_state.json
 
 # ---------- 模拟器/显卡驱动留下的日志目录 ----------
 NVIDIA Corporation/
+
+# 截图过程临时文件
+_tmp_scr/

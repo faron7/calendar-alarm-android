@@ -9,7 +9,7 @@ rem  版本号在 build.gradle 的 ext 里改，这里的 VER 只用于给产物起名
 rem  本机工具链路径放在 local.bat（已被 .gitignore 排除）
 rem ============================================================
 setlocal
-set VER=1.15
+set VER=1.16
 if exist "%~dp0local.bat" call "%~dp0local.bat"
 if not defined GRADLE set "GRADLE=gradle.bat"
 if not defined GHOME set "GHOME=%USERPROFILE%\.gradle"

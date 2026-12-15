@@ -32,4 +32,10 @@ public final class UpdateBridges {
         UpdateBridge b = impl;
         if (b != null) b.check(a, silent);
     }
+
+    /** 开机后台检查：返回新版本号或 null（本地版未注册桥 → null，什么都不做） */
+    public static String checkOnBoot() {
+        UpdateBridge b = impl;
+        return b == null ? null : b.checkOnBoot();
+    }
 }

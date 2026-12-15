@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -46,6 +47,7 @@ public class AiUpdateBridge implements UpdateBridge {
     private static final String KEY_LAST = "last_ms";
     private static final String KEY_DL_VER = "dl_ver";    // 已下载缓存的版本号
     private static final String KEY_DL_FILE = "dl_file";  // 已下载缓存的 APK 路径
+    private static final String KEY_BOOT_ELAPSED = "boot_elapsed"; // 上次开机检查的 elapsedRealtime
     // 启动时静默检查的节流间隔：6 小时，避免每次开机都请求
     private static final long CHECK_INTERVAL = 6 * 60 * 60 * 1000L;
     private static final int CONNECT_MS = 8000;
@@ -56,6 +58,21 @@ public class AiUpdateBridge implements UpdateBridge {
 
     public AiUpdateBridge(Context app) {
         this.app = app.getApplicationContext();
+    }
+
+    @Override
+    public String checkOnBoot() {
+        // 每个开机周期只查一次：elapsedRealtime 每次开机归零，
+        // 上次记录的值若小于等于当前值，说明是本次开机已经查过了
+        SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long stored = sp.getLong(KEY_BOOT_ELAPSED, -1L);
+        long now = SystemClock.elapsedRealtime();
+        if (stored >= 0 && stored <= now) return null;
+        sp.edit().putLong(KEY_BOOT_ELAPSED, now).apply();
+
+        Release r = fetchLatest();
+        if (r == null) return null;
+        return cmpVersion(r.version, localVersion()) > 0 ? r.version : null;
     }
 
     @Override

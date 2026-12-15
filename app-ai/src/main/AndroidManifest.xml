@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- 检查更新：下载新版 APK 后拉起系统安装器需要（Android 8+） -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 开机自动检查更新：接收系统开机完成广播（每个开机周期只查一次） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- 接口版自己的 Application：启动时把接口能力注册进 core 的桥 -->
     <application android:name="com.bellcalendar.alarm.ai.BellAiApp">
@@ -21,6 +23,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- 开机自动检查更新（仅接口版有网络能力；发现新版发通知，点通知回主界面弹更新框） -->
+        <receiver
+            android:name="com.bellcalendar.alarm.ai.BootUpdateReceiver"
+            android:exported="true"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

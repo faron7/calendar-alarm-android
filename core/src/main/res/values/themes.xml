@@ -4,7 +4,8 @@
     <style name="Theme.BellCalendar" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary" tools:targetApi="l">@color/bell_red</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <!-- 浅色页面配深色状态栏图标（否则白底上看不见时间/信号）；夜间模式在 values-night 里改回 false -->
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
     </style>
 
     <!-- 响铃页：纯黑全屏 -->

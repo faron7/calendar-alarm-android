@@ -97,6 +97,12 @@ public class MainActivity extends AppCompatActivity {
         // 接口版启动时静默检查一次新版本（内部有节流 + 失败静默）；本地版未注册桥，此处无效果
         UpdateBridges.check(this, true);
 
+        // 开机自动检查发现新版本 → 用户点通知跳回来，直接弹出更新对话框（手动模式：给反馈）
+        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_SHOW_UPDATE, false)
+                && UpdateBridges.available()) {
+            UpdateBridges.check(this, false);
+        }
+
         if (Build.VERSION.SDK_INT >= 31 && !AlarmScheduler.canExact(this)) {
             tvExactWarn.setVisibility(View.VISIBLE);
             tvExactWarn.setOnClickListener(v -> AlarmScheduler.openExactSettings(this));
@@ -316,6 +322,8 @@ public class MainActivity extends AppCompatActivity {
     // ==================== 关于：作者 / 项目主页 / 联系方式 ====================
 
     private static final String PROJECT_URL = "https://github.com/faron7/calendar-alarm-android";
+    /** 开机自动检查发现新版本后，用户点通知回到本界面时置 true，直接弹出更新对话框 */
+    public static final String EXTRA_SHOW_UPDATE = "show_update";
 
     /** 顶部「i」按钮：作者信息、项目地址、联系方式、版本号 */
     private void showAbout() {

@@ -56,7 +56,7 @@
 | | 本地版 | 接口版 |
 |---|---|---|
 | 应用显示名 | 日历闹钟 | 日历闹钟 |
-| APK 文件名 | `BellCalendar-Local-v1.16.apk` | `BellCalendar-AI-v1.16.apk` |
+| APK 文件名 | `BellCalendar-Local-v1.17.apk` | `BellCalendar-AI-v1.17.apk` |
 | Gradle 模块 | `:app-local` | `:app-ai` |
 | applicationId | `com.bellcalendar.alarm` | `com.bellcalendar.alarm.api` |
 | 网络权限 | **无 INTERNET**（连权限页都不显示网络项） | 有 INTERNET（局域网接口 + 检查更新时访问 GitHub） |

@@ -58,7 +58,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.VH> {
         h.tvTitle.setText(a.title);
 
         long shownAt = AlarmStore.nextTriggerAt(a, System.currentTimeMillis());
-        SimpleDateFormat df = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA);
+        SimpleDateFormat df = new SimpleDateFormat("MM-dd E HH:mm", Locale.CHINA);
         String time = df.format(shownAt);
 
         h.tvDisabled.setVisibility(!a.active && !a.completed ? View.VISIBLE : View.GONE);

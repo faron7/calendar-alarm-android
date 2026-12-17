@@ -386,7 +386,7 @@ public class EditActivity extends AppCompatActivity {
                         .setTitle("这条提醒已被删除")
                         .setMessage("你编辑期间，接口（AI）把这条提醒删掉了。\n\n"
                                 + "继续保存会按你现在的填写重新建一条。")
-                        .setPositiveButton("重新建一条", (d, w) -> doSave(title, times))
+                        .setPositiveButton("重新建一条", (d, w) -> saveWithPastCheck(title, times))
                         .setNegativeButton("放弃", (d, w) -> finish())
                         .show();
                 return;
@@ -396,17 +396,40 @@ public class EditActivity extends AppCompatActivity {
                         .setTitle("这条提醒刚被 AI 改过")
                         .setMessage("打开本页之后，接口（AI）修改了这条提醒。\n\n"
                                 + "继续保存会用你现在的填写覆盖 AI 的改动；想先看 AI 改了什么，就放弃并返回列表。")
-                        .setPositiveButton("用我的内容覆盖", (d, w) -> doSave(title, times))
+                        .setPositiveButton("用我的内容覆盖", (d, w) -> saveWithPastCheck(title, times))
                         .setNegativeButton("放弃保存", null)
                         .show();
                 return;
             }
         }
 
-        doSave(title, times);
+        saveWithPastCheck(title, times);
     }
 
-    /** 校验全部通过后真正落库：闹钟 + 系统日历 + 小组件三通道一起更新 */
+    /** 含过去日期先弹确认框（新建/修改文案不同），确认后按原日期落库；无过去日期直接落库 */
+    private void saveWithPastCheck(String title, List<Long> times) {
+        long nowCheck = System.currentTimeMillis();
+        boolean hasPast = false;
+        for (Long t : times) {
+            if (t < nowCheck) { hasPast = true; break; }
+        }
+        if (!hasPast) {
+            doSave(title, times);
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("包含过去的日期")
+                .setMessage(isNew
+                        ? "本次添加的日程包含过去的日期，确认添加吗？\n\n"
+                            + "确认后将按所填日期建立，该日程显示为「已过期未提醒」，不会响铃。"
+                        : "本次修改的日程包含过去的日期，确认修改吗？\n\n"
+                            + "确认后将按所填日期保存，该日程显示为「已过期未提醒」，不会响铃。")
+                .setPositiveButton(isNew ? "确认添加" : "确认修改", (d, w) -> doSave(title, times))
+                .setNegativeButton("返回修改", null)
+                .show();
+    }
+
+    /** 校验（含过去日期确认）全部通过后真正落库：闹钟 + 系统日历 + 小组件三通道一起更新 */
     private void doSave(String title, List<Long> times) {
         alarm.title = title;
         alarm.note = etNote.getText().toString().trim();
@@ -428,30 +451,11 @@ public class EditActivity extends AppCompatActivity {
         alarm.important = cbImportant.isChecked();   // 决定系统日历里那条日程的「重要提醒」开关
         alarm.completed = false;
 
-        // 过去的时间逐个顺延：每月重复 → 下个月同一天；否则 → 明天
-        long now = System.currentTimeMillis();
-        boolean shifted = false;
-        List<Long> fixed = new ArrayList<>();
-        for (Long t : alarm.triggerAtList) {
-            if (t < now) {
-                shifted = true;
-                Calendar c = Calendar.getInstance();
-                c.setTimeInMillis(t);
-                if (alarm.monthly) c.add(Calendar.MONTH, 1);
-                else c.add(Calendar.DAY_OF_YEAR, 1);
-                fixed.add(c.getTimeInMillis());
-            } else {
-                fixed.add(t);
-            }
-        }
-        alarm.triggerAtList = fixed;
-        // 兼容字段取「下一条要到的时间」：多个时间是按录入顺序存的，不保证升序
-        alarm.triggerAt = fixed.isEmpty() ? now : AlarmStore.nextTriggerAt(alarm, now);
-        if (shifted) {
-            Toast.makeText(this, alarm.monthly
-                    ? "有过去的时间，已顺延到下个月（每月循环）"
-                    : "有过去的时间，已顺延到明天", Toast.LENGTH_LONG).show();
-        }
+        // v1.19：不再顺延过去的时间——按用户确认的原日期保存。
+        //   过去的时间不注册闹钟（见 AlarmScheduler.schedule）、不写系统日历提醒（见 SystemCalendarUtil），
+        //   列表页据 nextTriggerAt 显示为「已过期未提醒」。
+        // 兼容字段取「下一条要到的时间」：多个时间按录入顺序存，不保证升序；全过去时取最晚那条仍为过去值
+        alarm.triggerAt = AlarmStore.nextTriggerAt(alarm, System.currentTimeMillis());
 
         // Android 12+ 精确闹钟权限
         if (android.os.Build.VERSION.SDK_INT >= 31 && !AlarmScheduler.canExact(this)) {

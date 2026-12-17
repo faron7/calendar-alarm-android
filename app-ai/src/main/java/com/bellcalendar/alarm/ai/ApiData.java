@@ -157,7 +157,7 @@ public class ApiData {
             a.triggerAt = 0L;
 
             applyFields(a, in, true);
-            validate(a, true);   // 新建：时间必须是将来
+            validate(a);   // 与手动添加一致：允许过去时间，按原日期保存（过去日期不响铃、显示「已过期未提醒」）
 
             long id = AlarmStore.save(c, a);
             a.id = id;
@@ -174,10 +174,8 @@ public class ApiData {
             String oldCalIds = a.calEventIds == null ? "" : a.calEventIds;
 
             applyFields(a, in, false);
-            // 这次明确传了时间，才校验「必须是将来」；只改标题时不去约束历史时间
-            boolean timesProvided = in.has("times") || in.has("triggerAtList")
-                    || in.has("triggerAt") || in.has("time");
-            validate(a, timesProvided);
+            // 与手动编辑一致：允许改到过去时间，按原日期保存（过去日期不响铃、显示「已过期未提醒」）
+            validate(a);
 
             persist(c, a, oldCalIds);
             return a;
@@ -260,7 +258,7 @@ public class ApiData {
         }
     }
 
-    private static void validate(AlarmStore.Alarm a, boolean requireFuture) throws ApiException {
+    private static void validate(AlarmStore.Alarm a) throws ApiException {
         if (a.title == null || a.title.trim().isEmpty()) {
             throw new ApiException(400, "bad_title", "title（事项名称）不能为空");
         }
@@ -272,17 +270,13 @@ public class ApiData {
             throw new ApiException(400, "too_many_times", "最多只能设 " + MAX_TIMES + " 个提醒时间");
         }
         HashSet<Long> seen = new HashSet<>();
-        long now = System.currentTimeMillis();
         for (Long t : times) {
             if (t == null || t <= 0) throw new ApiException(400, "bad_time", "提醒时间不合法");
             if (!seen.add(t)) throw new ApiException(400, "dup_time", "有重复的提醒时间：" + fmtTime(t));
-            // 新建、或这次明确改了时间，才要求必须是将来时间
-            if (requireFuture && t <= now + 5000) {
-                throw new ApiException(400, "past_time",
-                        "提醒时间已过去：" + fmtTime(t) + "。服务器当前时间 "
-                                + fmtTimeFull(now) + "（" + timeZoneText() + "），请改成将来时间");
-            }
         }
+        // 与手动操作一致：不再拒绝过去的时间。过去日期按原日期保存，
+        // 调度层 AlarmScheduler 不会注册闹钟、SystemCalendarUtil 不写系统日历提醒，
+        // 列表显示为「已过期未提醒」（v1.19 起）。
     }
 
     // ==================== 落盘：闹钟 + 系统日历 + 小组件 ====================

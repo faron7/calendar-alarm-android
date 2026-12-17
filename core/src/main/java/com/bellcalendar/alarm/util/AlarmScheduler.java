@@ -60,7 +60,7 @@ public class AlarmScheduler {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
-        // ★ 过去的日期不注册闹钟（v1.19 起）：用户确认后按原日期保存，状态显示「已过期未提醒」。
+        // ★ 过去的日期不注册闹钟（v1.19 起）：用户确认后按原日期保存，状态显示「已过期」。
         //   把过去的时间交给 AlarmManager，它会「立刻响」——这既是「添加完过期日程马上响」，
         //   也是「9:20 闹钟在 21:11 重启后马上响」的成因。这里只跳过注册，不改数据、不顺延日期。
         long now = System.currentTimeMillis();
@@ -70,7 +70,7 @@ public class AlarmScheduler {
         java.util.List<Long> times = a.triggerAtList;
         for (int i = 0; i < times.size(); i++) {
             long at = times.get(i);
-            if (at <= 0 || at < now) continue;   // 过去/非法时间：不响铃，由列表显示「已过期未提醒」
+            if (at <= 0 || at < now) continue;   // 过去/非法时间：不响铃，由列表显示「已过期」
             // ---- 主闹钟：setAlarmClock ----
             PendingIntent main = receiverIntent(c, a.id, AlarmReceiver.ACTION_FIRE, i);
             Intent show = new Intent(c, com.bellcalendar.alarm.ui.RingActivity.class);

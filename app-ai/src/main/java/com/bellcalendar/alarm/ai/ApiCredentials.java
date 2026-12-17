@@ -53,7 +53,7 @@ public class ApiCredentials {
         b.append("not_in_lan          连不上：你的 IP 不在内网（须与手机同 WiFi 或经交换机互通）→ 告诉用户「请确认电脑和手机网络互通」\n");
         b.append("invalid_key         密钥不对或复制时被截断 → 请用户重新点按钮、把整段文字重新发给你\n");
         b.append("service_stopped     接口被停（用户点了停止，或密钥连错 8 次自动关闭）→ 请用户重新生成凭证\n");
-        b.append("（v1.19 起已取消 past_time 限制：过去的时间可以正常提交，按原日期建立、显示「已过期未提醒」、不会响铃，与手动添加一致）\n");
+        b.append("（v1.19 起已取消 past_time 限制：过去的时间可以正常提交，按原日期建立、显示「已过期」、不会响铃，与手动添加一致）\n");
         b.append("not_found           id 不存在（可能已被删）→ 重新 GET /api/alarms 取最新 id\n\n");
 
         b.append("—— 调用方式 ——\n");
@@ -80,7 +80,7 @@ public class ApiCredentials {
         b.append("snoozeTimes 贪睡次数，0~5，默认 0\n");
         b.append("vibrate     是否振动，默认 true\n");
         b.append("active      是否启用，默认 true\n");
-        b.append("提示：过去的时间也可以新建/修改（v1.19 起），会按所填日期原样保存、显示「已过期未提醒」、不会响铃，与手机手动添加一致。\n\n");
+        b.append("提示：过去的时间也可以新建/修改（v1.19 起），会按所填日期原样保存、显示「已过期」、不会响铃，与手机手动添加一致。\n\n");
 
         b.append("—— 示例 ——\n");
         b.append("查列表：curl -H \"X-Api-Key: KEY\" \"http://IP:PORT/api/alarms\"\n");

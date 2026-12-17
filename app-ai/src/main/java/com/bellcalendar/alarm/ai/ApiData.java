@@ -157,7 +157,7 @@ public class ApiData {
             a.triggerAt = 0L;
 
             applyFields(a, in, true);
-            validate(a);   // 与手动添加一致：允许过去时间，按原日期保存（过去日期不响铃、显示「已过期未提醒」）
+            validate(a);   // 与手动添加一致：允许过去时间，按原日期保存（过去日期不响铃、显示「已过期」）
 
             long id = AlarmStore.save(c, a);
             a.id = id;
@@ -174,7 +174,7 @@ public class ApiData {
             String oldCalIds = a.calEventIds == null ? "" : a.calEventIds;
 
             applyFields(a, in, false);
-            // 与手动编辑一致：允许改到过去时间，按原日期保存（过去日期不响铃、显示「已过期未提醒」）
+            // 与手动编辑一致：允许改到过去时间，按原日期保存（过去日期不响铃、显示「已过期」）
             validate(a);
 
             persist(c, a, oldCalIds);
@@ -276,7 +276,7 @@ public class ApiData {
         }
         // 与手动操作一致：不再拒绝过去的时间。过去日期按原日期保存，
         // 调度层 AlarmScheduler 不会注册闹钟、SystemCalendarUtil 不写系统日历提醒，
-        // 列表显示为「已过期未提醒」（v1.19 起）。
+        // 列表显示为「已过期」（v1.19 起）。
     }
 
     // ==================== 落盘：闹钟 + 系统日历 + 小组件 ====================

@@ -421,9 +421,9 @@ public class EditActivity extends AppCompatActivity {
                 .setTitle("包含过去的日期")
                 .setMessage(isNew
                         ? "本次添加的日程包含过去的日期，确认添加吗？\n\n"
-                            + "确认后将按所填日期建立，该日程显示为「已过期未提醒」，不会响铃。"
+                            + "确认后将按所填日期建立，该日程显示为「已过期」，不会响铃。"
                         : "本次修改的日程包含过去的日期，确认修改吗？\n\n"
-                            + "确认后将按所填日期保存，该日程显示为「已过期未提醒」，不会响铃。")
+                            + "确认后将按所填日期保存，该日程显示为「已过期」，不会响铃。")
                 .setPositiveButton(isNew ? "确认添加" : "确认修改", (d, w) -> doSave(title, times))
                 .setNegativeButton("返回修改", null)
                 .show();
@@ -453,7 +453,7 @@ public class EditActivity extends AppCompatActivity {
 
         // v1.19：不再顺延过去的时间——按用户确认的原日期保存。
         //   过去的时间不注册闹钟（见 AlarmScheduler.schedule）、不写系统日历提醒（见 SystemCalendarUtil），
-        //   列表页据 nextTriggerAt 显示为「已过期未提醒」。
+        //   列表页据 nextTriggerAt 显示为「已过期」。
         // 兼容字段取「下一条要到的时间」：多个时间按录入顺序存，不保证升序；全过去时取最晚那条仍为过去值
         alarm.triggerAt = AlarmStore.nextTriggerAt(alarm, System.currentTimeMillis());
 

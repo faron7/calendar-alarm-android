@@ -110,7 +110,7 @@ public class SystemCalendarUtil {
         for (int ri = 0; ri < timesList.size(); ri++) {
             long base = (timesList.get(ri) / 60000L) * 60000L;
             // v1.19：过去的日期不写系统日历（否则系统日历会把它当成到点事件立即提醒，
-            //   且与「已过期未提醒」状态不符）。非月循环直接跳过；月循环若起始日已过，
+            //   且与「已过期」状态不符）。非月循环直接跳过；月循环若起始日已过，
             //   日历的 RRULE 仍会从下个月开始提醒，属于用户勾选「每月循环」的预期，保留。
             if (base < nowMs && !a.monthly) continue;
             // 每月重复的 RRULE：按该时间的「日」每月重复

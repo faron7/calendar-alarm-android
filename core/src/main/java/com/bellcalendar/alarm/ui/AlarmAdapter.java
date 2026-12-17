@@ -76,7 +76,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.VH> {
             long diff = shownAt - System.currentTimeMillis();
             String when;
             if (diff < 0) {
-                when = "已过期未响";
+                when = "已过期未提醒";
                 h.tvTime.setTextColor(0xFF9E9E9E);   // 过期 → 灰色（和响过的一起沉底）
             } else if (diff < 3600000) {
                 when = String.format(Locale.CHINA, "%.0f 分钟后", diff / 60000.0);

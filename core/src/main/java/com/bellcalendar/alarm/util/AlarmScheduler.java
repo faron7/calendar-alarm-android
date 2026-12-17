@@ -60,31 +60,17 @@ public class AlarmScheduler {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
-        // ★ 过去的时间逐个顺延：每月循环 → 下个月同一天；否则 → 明天（与编辑页保存规则一致）。
-        // 不顺延的话，开机/应用更新/守护补挂时拿过去的时间注册，AlarmManager 会「立刻响」——
-        // 就是「9:20 的闹钟在 21:11 重启后马上响」的根因（2026-12-15 用户报告）。
+        // ★ 过去的日期不注册闹钟（v1.19 起）：用户确认后按原日期保存，状态显示「已过期未提醒」。
+        //   把过去的时间交给 AlarmManager，它会「立刻响」——这既是「添加完过期日程马上响」，
+        //   也是「9:20 闹钟在 21:11 重启后马上响」的成因。这里只跳过注册，不改数据、不顺延日期。
         long now = System.currentTimeMillis();
         if (a.triggerAtList.isEmpty()) a.triggerAtList.add(a.triggerAt);
-        boolean shifted = false;
-        for (int i = 0; i < a.triggerAtList.size(); i++) {
-            long t = a.triggerAtList.get(i);
-            if (t < now) {
-                shifted = true;
-                java.util.Calendar cal = java.util.Calendar.getInstance();
-                cal.setTimeInMillis(t);
-                cal.add(a.monthly ? java.util.Calendar.MONTH : java.util.Calendar.DAY_OF_YEAR, 1);
-                a.triggerAtList.set(i, cal.getTimeInMillis());
-            }
-        }
-        if (shifted) {
-            a.triggerAt = AlarmStore.nextTriggerAt(a, now);
-            AlarmStore.save(c, a);   // 持久化顺延结果，避免下次开机再顺延
-        }
 
-        // 多时间提醒：每个时间各注册一次（requestCode 加偏移避免互相覆盖）
+        // 多时间提醒：每个未来的时间各注册一次（requestCode 加偏移避免互相覆盖）
         java.util.List<Long> times = a.triggerAtList;
         for (int i = 0; i < times.size(); i++) {
             long at = times.get(i);
+            if (at <= 0 || at < now) continue;   // 过去/非法时间：不响铃，由列表显示「已过期未提醒」
             // ---- 主闹钟：setAlarmClock ----
             PendingIntent main = receiverIntent(c, a.id, AlarmReceiver.ACTION_FIRE, i);
             Intent show = new Intent(c, com.bellcalendar.alarm.ui.RingActivity.class);

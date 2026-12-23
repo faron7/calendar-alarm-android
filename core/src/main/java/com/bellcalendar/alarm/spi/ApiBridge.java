@@ -2,7 +2,6 @@ package com.bellcalendar.alarm.spi;
 
 import android.app.Activity;
 import android.view.View;
-import android.widget.Button;
 
 /**
  * 接口版能力桥（core 与 app-ai 之间的唯一契约）。
@@ -17,14 +16,13 @@ import android.widget.Button;
 public interface ApiBridge {
 
     /**
-     * 接管首页的接口入口（按钮 + 版本标识）。
+     * 接管首页的接口入口（AI 按钮）。
      *
      * @param host         宿主 Activity
-     * @param button       首页的「接口服务」按钮，核心模块只负责显示/隐藏
-     * @param badge        标题栏的「接口版」标识
+     * @param button       首页的「AI」按钮（点击打开接口服务），核心模块只负责显示/隐藏
      * @param onDataChanged 接口改完日程后回调，让首页列表刷新（传 null 表示不关心）
      */
-    void bindEntry(Activity host, Button button, View badge, Runnable onDataChanged);
+    void bindEntry(Activity host, View button, Runnable onDataChanged);
 
     /** 宿主回到前台：接回刷新回调、恢复屏幕常亮 */
     void onHostResume(Activity host);

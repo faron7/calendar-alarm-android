@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,7 +36,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvEmpty;
     private TextView tvExactWarn;
     private TextView tvCalStatus;
-    private Button btnApi;          // 接口版专属：生成给 AI 的连接信息（本地版直接隐藏）
+    private View btnApi;            // 接口版专属：顶部「AI」按钮（本地版隐藏）
     private AlarmAdapter adapter;
     private ApiBridge.LockOverlay lockOverlay;   // 接口版：AI 操作中盖在界面上的遮罩，本地版为 null
 
@@ -162,22 +161,19 @@ public class MainActivity extends AppCompatActivity {
     // ==================== 接口版入口 ====================
 
     /**
-     * 首页的「接口服务」按钮只属于接口版（app-ai）。
-     * core 不知道它长什么样、点了干什么——把按钮交给桥，接口版自己接管；
-     * 本地版没有桥，这里就把按钮和「接口版」标识一起隐藏。
+     * 首页的「AI」按钮只属于接口版（app-ai）。
+     * core 不知道它点了干什么——把按钮交给桥，接口版自己接管；
+     * 本地版没有桥，这里就把按钮隐藏。「接口版」标识移到关于弹窗里显示。
      */
     private void setupApiEntry() {
         btnApi = findViewById(R.id.btnApi);
-        final View badge = findViewById(R.id.tvEdition);
         ApiBridge bridge = ApiBridges.get();
         if (bridge == null) {
             btnApi.setVisibility(View.GONE);
-            badge.setVisibility(View.GONE);
             return;
         }
-        badge.setVisibility(View.VISIBLE);
         btnApi.setVisibility(View.VISIBLE);
-        bridge.bindEntry(this, btnApi, badge, this::render);
+        bridge.bindEntry(this, btnApi, this::render);
     }
 
     /** 顶部绿色状态条：显示系统日历托管是否生效 */
@@ -329,6 +325,9 @@ public class MainActivity extends AppCompatActivity {
     private void showAbout() {
         View box = getLayoutInflater().inflate(R.layout.dialog_about, null);
         ((TextView) box.findViewById(R.id.tvAboutVer)).setText(versionText());
+        // 「接口版」标识：仅接口版（app-ai）显示，标准版隐藏
+        box.findViewById(R.id.tvAboutEdition)
+                .setVisibility(ApiBridges.get() != null ? View.VISIBLE : View.GONE);
         // 点地址直接跳浏览器。本地版没有 INTERNET 权限也能开——那是浏览器在联网，不是本应用。
         box.findViewById(R.id.tvAboutGithub).setOnClickListener(v -> openProjectPage());
 

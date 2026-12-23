@@ -8,7 +8,6 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,7 +29,7 @@ public final class AiApiBridge implements ApiBridge {
 
     /** 凭证弹窗：一旦上锁必须收起，否则它是独立窗口，会压在遮罩上面 */
     private AlertDialog dialog;
-    private Button button;
+    private View button;
     private Activity host;          // bindEntry 时记下；不要从 button.getContext() 取——它可能是 ContextThemeWrapper
     private Runnable onDataChanged;
     private boolean listening;      // 是否已把 lockListener 挂到 ApiLock 上
@@ -51,7 +50,7 @@ public final class AiApiBridge implements ApiBridge {
     // ==================== ApiBridge 实现 ====================
 
     @Override
-    public void bindEntry(Activity host, Button button, View badge, Runnable onDataChanged) {
+    public void bindEntry(Activity host, View button, Runnable onDataChanged) {
         this.host = host;
         this.button = button;
         this.onDataChanged = onDataChanged;
@@ -94,17 +93,13 @@ public final class AiApiBridge implements ApiBridge {
 
     // ==================== 按钮与弹窗 ====================
 
+    /** AI 按钮是顶部小「AI」标识：接口运行中/锁定时变绿，空闲时保持蓝色 */
     private void syncButton() {
         if (button == null || host == null) return;
         if (host.isFinishing() || host.isDestroyed()) return;
-        ApiServer sv = ApiServer.get(host);
-        if (ApiLock.isLocked()) {
-            button.setText("● 接口运行中（AI 正在操作，界面已锁定）");
-            return;
-        }
-        button.setText(sv.isRunning()
-                ? "● 接口运行中 " + sv.getLanIp() + ":" + sv.getPort() + "（点此查看/停止）"
-                : "接口服务 · 生成给 AI 的连接信息");
+        boolean busy = ApiLock.isLocked() || ApiServer.get(host).isRunning();
+        button.setBackgroundColor(busy ? 0x1A2E7D32 : 0x1A1565C0);
+        ((TextView) button).setTextColor(busy ? 0xFF2E7D32 : 0xFF1565C0);
     }
 
     private void syncKeepScreenOn(Activity host) {

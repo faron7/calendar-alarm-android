@@ -128,14 +128,16 @@ public class ImportActivity extends AppCompatActivity {
         Calendar to = Calendar.getInstance();
         to.add(Calendar.DAY_OF_YEAR, DAYS);
 
-        // 已建好的闹钟集合：标题 + 每个提醒时间 做唯一项。
-        // 本 APP 写入系统日历的日程标题带 [日历闹钟] 前缀，命中即视为"已导入过"，从列表里隐藏，
-        // 防止同一条日程被反复导入出无数个重复闹钟。
-        java.util.Set<String> built = new java.util.HashSet<>();
+        // 已建好的闹钟：按「标题 → 时间集合」建索引。
+        // 去重规则（v1.20 修正）：先按标题匹配——标题命中后再看时间是否已在该闹钟的时间列表里。
+        //   标题 + 时间都命中 → 已导入过，隐藏；
+        //   标题命中但时间不在 → 新时间点，显示（导入时合并到已有闹钟）；
+        //   标题未命中 → 新日程，正常显示。
+        // 旧逻辑用「标题+时间」做唯一项，同标题多时间只匹配第一个时间点，后面的全漏掉。
+        java.util.Map<String, java.util.Set<Long>> built = new java.util.HashMap<>();
         for (AlarmStore.Alarm a : AlarmStore.load(this)) {
-            for (long t : a.triggerAtList) {
-                built.add(a.title + "\u0001" + t);
-            }
+            java.util.Set<Long> times = built.computeIfAbsent(a.title, k -> new java.util.HashSet<>());
+            for (long t : a.triggerAtList) times.add(t);
         }
 
         Uri uri = CalendarContract.Events.CONTENT_URI;
@@ -158,16 +160,19 @@ public class ImportActivity extends AppCompatActivity {
                 while (cur.moveToNext()) {
                     String rawTitle = cur.getString(iTitle);
                     long startMs = cur.getLong(iStart);
-                    // 本 APP 创建的日程：去掉前缀与「时间N/再响N」后缀后与本地闹钟比对
+                    // 本 APP 创建的日程：去掉前缀与「时间N/再响N」后缀，拿到原始标题
+                    String baseTitle = rawTitle == null ? "（无标题）" : rawTitle;
                     if (rawTitle != null && rawTitle.startsWith(TAG_PREFIX)) {
-                        String base = SUFFIX_PAT.matcher(rawTitle.substring(TAG_PREFIX.length())).replaceAll("");
-                        if (built.contains(base + "\u0001" + startMs)) {
-                            hidden++;
-                            continue;   // 已建好闹钟的日程，导入列表里不可见
-                        }
+                        baseTitle = SUFFIX_PAT.matcher(rawTitle.substring(TAG_PREFIX.length())).replaceAll("");
+                    }
+                    // 去重：标题命中 + 时间已在闹钟里 → 隐藏
+                    java.util.Set<Long> existTimes = built.get(baseTitle);
+                    if (existTimes != null && existTimes.contains(startMs)) {
+                        hidden++;
+                        continue;
                     }
                     CalItem it = new CalItem();
-                    it.title = rawTitle == null ? "（无标题）" : rawTitle;
+                    it.title = baseTitle;
                     it.startMs = startMs;
                     items.add(it);
                 }
@@ -190,21 +195,38 @@ public class ImportActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT).show();
             return;
         }
-        int count = 0;
+        // v1.20 合并规则：同一标题的多个时间合并为「一条提醒 + 多个提醒时间」，
+        // 而不是每条日历日程各建一条闹钟（否则同标题 5 个时间会变成 5 条闹钟）。
+        // 每个时间点各自带提前分钟数（已折算进绝对时间戳），合并后按时间先后排序。
+        java.util.LinkedHashMap<String, AlarmStore.Alarm> merged =
+                new java.util.LinkedHashMap<>();
         for (CalItem it : items) {
             if (it.cb == null || !it.cb.isChecked()) continue;
             int offsetMin = offsetOf(it.spOffset);
             long triggerAt = it.startMs - offsetMin * 60000L;
-            AlarmStore.Alarm a = new AlarmStore.Alarm(0, it.title, triggerAt, "来自日历", 0, 0, "", true, true);
+            AlarmStore.Alarm a = merged.get(it.title);
+            if (a == null) {
+                a = new AlarmStore.Alarm(0, it.title, triggerAt, "来自日历", 0, 0, "", true, true);
+                merged.put(it.title, a);
+            } else if (!a.triggerAtList.contains(triggerAt)) {
+                a.triggerAtList.add(triggerAt);
+            }
+        }
+        int count = 0;
+        int timesTotal = 0;
+        for (AlarmStore.Alarm a : merged.values()) {
+            java.util.Collections.sort(a.triggerAtList);
+            a.triggerAt = a.triggerAtList.get(0);
             if (SystemCalendarUtil.hasWritePermission(this)) {
                 a.calEventIds = SystemCalendarUtil.writeAlarm(this, a);
             }
             AlarmStore.save(this, a);
             AlarmScheduler.schedule(this, a);
             count++;
+            timesTotal += a.triggerAtList.size();
         }
         String msg = count > 0
-                ? "已导入 " + count + " 条强提醒并同步到系统日历（关掉APP到点也会响；贪睡可在列表里点开设置）"
+                ? "已导入 " + count + " 条强提醒（共 " + timesTotal + " 个提醒时间）并同步到系统日历（关掉APP到点也会响；贪睡可在列表里点开设置）"
                 : "还没勾选任何日程";
         new AlertDialog.Builder(this)
                 .setTitle("导入完成")

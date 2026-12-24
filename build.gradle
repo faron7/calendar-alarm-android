@@ -6,6 +6,6 @@ plugins {
 
 // 版本号只在这里改一次，两个 app 模块都从这里取，避免两边版本漂移。
 ext {
-    appVersionCode = 45
-    appVersionName = '1.21'
+    appVersionCode = 46
+    appVersionName = '1.22'
 }

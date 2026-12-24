@@ -3,29 +3,11 @@
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:background="#FFFFFFFF"
     android:layout_margin="1dp">
 
-    <!-- 左侧翻页竖条（整高） -->
-    <Button
-        android:id="@+id/btnPrev"
-        android:layout_width="18dp"
-        android:layout_height="match_parent"
-        android:text="‹"
-        android:textColor="#FFE53935"
-        android:textSize="18sp"
-        android:background="#FFF5F5F5"
-        android:clickable="true" />
-
-    <!-- 中间主体：标题条 + 4 列日程 -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-    <!-- 顶部标题条：近期日程 + 页码（底部不再有翻页条） -->
+    <!-- 顶部标题条：单独占满整行（左右翻页竖条只在下方内容行），红点 +「近期日程」居左 + 页码 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -62,156 +44,182 @@
             android:textSize="10sp" />
     </LinearLayout>
 
-    <!-- 4 列日程（横向长条：每列时间+事项，底色由代码随机浅色填充） -->
+    <!-- 下方内容行：左翻页竖条 + 4 列日程 + 右翻页竖条 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
+        <Button
+            android:id="@+id/btnPrev"
+            android:layout_width="18dp"
+            android:layout_height="match_parent"
+            android:text="‹"
+            android:textColor="#FFE53935"
+            android:textSize="18sp"
+            android:background="#FFF5F5F5"
+            android:clickable="true" />
+
         <LinearLayout
-            android:id="@+id/col0"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:padding="3dp">
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/time0"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="12-12 14:30"
-                android:textColor="#FFD32F2F"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:singleLine="true" />
+            <LinearLayout
+                android:id="@+id/col0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp">
 
-            <TextView
-                android:id="@+id/title0"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="开会"
-                android:textColor="#FF212121"
-                android:textSize="10sp"
-                android:gravity="center"
-                android:maxLines="2"
-                android:ellipsize="end" />
+                <TextView
+                    android:id="@+id/time0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="12-12 14:30"
+                    android:textColor="#FFD32F2F"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:gravity="start"
+                    android:singleLine="true" />
+
+                <TextView
+                    android:id="@+id/title0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="开会"
+                    android:textColor="#FF212121"
+                    android:textSize="10sp"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/col1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp">
+
+                <TextView
+                    android:id="@+id/time1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="12-13 09:00"
+                    android:textColor="#FFD32F2F"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:gravity="start"
+                    android:singleLine="true" />
+
+                <TextView
+                    android:id="@+id/title1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="交论文"
+                    android:textColor="#FF212121"
+                    android:textSize="10sp"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/col2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp">
+
+                <TextView
+                    android:id="@+id/time2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="#FFD32F2F"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:gravity="start"
+                    android:singleLine="true" />
+
+                <TextView
+                    android:id="@+id/title2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text=""
+                    android:textColor="#FF212121"
+                    android:textSize="10sp"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/col3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp">
+
+                <TextView
+                    android:id="@+id/time3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="#FFD32F2F"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:gravity="start"
+                    android:singleLine="true" />
+
+                <TextView
+                    android:id="@+id/title3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text=""
+                    android:textColor="#FF212121"
+                    android:textSize="10sp"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
+            </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/col1"
-            android:layout_width="0dp"
+        <Button
+            android:id="@+id/btnNext"
+            android:layout_width="18dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:padding="3dp">
-
-            <TextView
-                android:id="@+id/time1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="12-13 09:00"
-                android:textColor="#FFD32F2F"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:singleLine="true" />
-
-            <TextView
-                android:id="@+id/title1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="交论文"
-                android:textColor="#FF212121"
-                android:textSize="10sp"
-                android:gravity="center"
-                android:maxLines="2"
-                android:ellipsize="end" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/col2"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:padding="3dp">
-
-            <TextView
-                android:id="@+id/time2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#FFD32F2F"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:singleLine="true" />
-
-            <TextView
-                android:id="@+id/title2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text=""
-                android:textColor="#FF212121"
-                android:textSize="10sp"
-                android:gravity="center"
-                android:maxLines="2"
-                android:ellipsize="end" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/col3"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:padding="3dp">
-
-            <TextView
-                android:id="@+id/time3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#FFD32F2F"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:singleLine="true" />
-
-            <TextView
-                android:id="@+id/title3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text=""
-                android:textColor="#FF212121"
-                android:textSize="10sp"
-                android:gravity="center"
-                android:maxLines="2"
-                android:ellipsize="end" />
-        </LinearLayout>
+            android:text="›"
+            android:textColor="#FFE53935"
+            android:textSize="18sp"
+            android:background="#FFF5F5F5"
+            android:clickable="true" />
     </LinearLayout>
-
-    </LinearLayout>
-
-    <!-- 右侧翻页竖条（整高） -->
-    <Button
-        android:id="@+id/btnNext"
-        android:layout_width="18dp"
-        android:layout_height="match_parent"
-        android:text="›"
-        android:textColor="#FFE53935"
-        android:textSize="18sp"
-        android:background="#FFF5F5F5"
-        android:clickable="true" />
 </LinearLayout>

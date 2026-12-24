@@ -7,7 +7,7 @@ import android.content.Intent;
 /**
  * 1×4 提醒列表小组件 Provider：
  * - 系统刷新 → updateAll
- * - 左右两侧整高翻页竖条（‹ ›）→ 翻页（改 SharedPreferences 页码后刷新单实例）
+ * - 下方内容行左右两侧翻页竖条（‹ ›）→ 翻页（改 SharedPreferences 页码后刷新单实例）
  */
 public class AlarmWidgetProvider extends AppWidgetProvider {
 

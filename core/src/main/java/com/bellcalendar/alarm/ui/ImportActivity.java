@@ -50,9 +50,6 @@ public class ImportActivity extends AppCompatActivity {
 
     /** 与 SystemCalendarUtil.TAG_PREFIX 一致：本 APP 写入系统日历的日程标题前缀 */
     private static final String TAG_PREFIX = "[日历闹钟] ";
-    /** 日历标题里「多时间/贪睡再响」后缀，匹配时要去掉 */
-    private static final java.util.regex.Pattern SUFFIX_PAT =
-            java.util.regex.Pattern.compile("（(?:时间|再响)\\d+）$");
 
     public static class CalItem {
         public String title;
@@ -133,11 +130,12 @@ public class ImportActivity extends AppCompatActivity {
         //   标题 + 时间都命中 → 已导入过，隐藏；
         //   标题命中但时间不在 → 新时间点，显示（导入时合并到已有闹钟）；
         //   标题未命中 → 新日程，正常显示。
-        // 旧逻辑用「标题+时间」做唯一项，同标题多时间只匹配第一个时间点，后面的全漏掉。
+        // v1.23：时间统一按分钟对齐再比较——SystemCalendarUtil 写系统日历时会把秒/毫秒归零，
+        //   与闹钟里带秒的 triggerAtList 直接比较毫秒永远不相等，导致已托管日程被误判为未导入。
         java.util.Map<String, java.util.Set<Long>> built = new java.util.HashMap<>();
         for (AlarmStore.Alarm a : AlarmStore.load(this)) {
             java.util.Set<Long> times = built.computeIfAbsent(a.title, k -> new java.util.HashSet<>());
-            for (long t : a.triggerAtList) times.add(t);
+            for (long t : a.triggerAtList) times.add((t / 60000L) * 60000L);
         }
 
         Uri uri = CalendarContract.Events.CONTENT_URI;
@@ -160,14 +158,17 @@ public class ImportActivity extends AppCompatActivity {
                 while (cur.moveToNext()) {
                     String rawTitle = cur.getString(iTitle);
                     long startMs = cur.getLong(iStart);
-                    // 本 APP 创建的日程：去掉前缀与「时间N/再响N」后缀，拿到原始标题
-                    String baseTitle = rawTitle == null ? "（无标题）" : rawTitle;
+                    // v1.23 修复：本 APP 自己写入系统日历的托管日程（[日历闹钟] 前缀）
+                    //   直接跳过，绝不出现在「从日历导入」列表里，否则会被重复导入成新提醒。
+                    //   旧逻辑仅剥前缀后按毫秒比对，秒/毫秒归零导致匹配失败，自己写的日程全漏出来。
                     if (rawTitle != null && rawTitle.startsWith(TAG_PREFIX)) {
-                        baseTitle = SUFFIX_PAT.matcher(rawTitle.substring(TAG_PREFIX.length())).replaceAll("");
+                        hidden++;
+                        continue;
                     }
-                    // 去重：标题命中 + 时间已在闹钟里 → 隐藏
+                    String baseTitle = rawTitle == null ? "（无标题）" : rawTitle;
+                    // 去重：标题命中 + 时间（按分钟对齐）已在闹钟里 → 隐藏
                     java.util.Set<Long> existTimes = built.get(baseTitle);
-                    if (existTimes != null && existTimes.contains(startMs)) {
+                    if (existTimes != null && existTimes.contains((startMs / 60000L) * 60000L)) {
                         hidden++;
                         continue;
                     }

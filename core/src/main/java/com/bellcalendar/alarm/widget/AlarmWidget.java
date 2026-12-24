@@ -17,9 +17,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 横向长条小组件（4 列 × 1 行）：每列显示一条提醒（时间+事项），
- * 左右两侧各一条整高翻页竖条（‹ ›）翻页查看全部提醒，底部无翻页条。
- * 页码按小组件实例 id 存 SharedPreferences。
+ * 横向长条小组件（4 列 × 1 行）：顶部「近期日程」标题行单独占满整行，
+ * 下方内容行左右两侧各一条整高翻页竖条（‹ ›）翻页查看全部提醒；
+ * 每列日期与事项统一左对齐，事项最多两行、超长省略。页码按小组件实例 id 存 SharedPreferences。
  */
 public class AlarmWidget {
 

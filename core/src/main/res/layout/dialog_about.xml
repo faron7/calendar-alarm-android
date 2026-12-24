@@ -24,6 +24,22 @@
             android:textSize="21sp"
             android:textStyle="bold" />
 
+        <!-- 接口版标识：仅接口版（app-ai）显示，标准版隐藏；放在版本号左边 -->
+        <TextView
+            android:id="@+id/tvAboutEdition"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:background="#1A2E7D32"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:text="接口版"
+            android:textColor="#FF2E7D32"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tvAboutVer"
             android:layout_width="wrap_content"
@@ -36,22 +52,6 @@
             android:text="v1.06"
             android:textColor="#FF1565C0"
             android:textSize="12sp" />
-
-        <!-- 接口版标识：仅接口版（app-ai）显示，标准版隐藏 -->
-        <TextView
-            android:id="@+id/tvAboutEdition"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:background="#1A2E7D32"
-            android:paddingStart="8dp"
-            android:paddingTop="3dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="3dp"
-            android:text="接口版"
-            android:textColor="#FF2E7D32"
-            android:textSize="12sp"
-            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

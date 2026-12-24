@@ -3,21 +3,39 @@
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:orientation="horizontal"
     android:background="#FFFFFFFF"
     android:layout_margin="1dp">
 
-    <!-- 顶部标题条：左上角「近期日程」 -->
+    <!-- 左侧翻页竖条（整高） -->
+    <Button
+        android:id="@+id/btnPrev"
+        android:layout_width="18dp"
+        android:layout_height="match_parent"
+        android:text="‹"
+        android:textColor="#FFE53935"
+        android:textSize="16sp"
+        android:background="#FFF5F5F5"
+        android:clickable="true" />
+
+    <!-- 中间主体：标题条 + 4 列日程 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+    <!-- 顶部标题条：近期日程 + 页码（底部不再有翻页条） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:background="#FFF5F5F5"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="3dp"
-        android:paddingBottom="3dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
 
         <TextView
             android:layout_width="0dp"
@@ -26,7 +44,16 @@
             android:text="近期日程"
             android:textColor="#FFD32F2F"
             android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/tvPage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="1/1"
+            android:textColor="#FF90A4AE"
+            android:textSize="9sp" />
     </LinearLayout>
 
     <!-- 4 列日程（横向长条：每列时间+事项，底色由代码随机浅色填充） -->
@@ -169,45 +196,16 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 翻页条 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="20dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:background="#FFF5F5F5">
-
-        <Button
-            android:id="@+id/btnPrev"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="‹"
-            android:textColor="#FFE53935"
-            android:textSize="14sp"
-            android:background="#00000000"
-            android:clickable="true" />
-
-        <TextView
-            android:id="@+id/tvPage"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="1/1"
-            android:textColor="#FF90A4AE"
-            android:textSize="9sp"
-            android:gravity="center"
-            android:clickable="false" />
-
-        <Button
-            android:id="@+id/btnNext"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="›"
-            android:textColor="#FFE53935"
-            android:textSize="14sp"
-            android:background="#00000000"
-            android:clickable="true" />
     </LinearLayout>
+
+    <!-- 右侧翻页竖条（整高） -->
+    <Button
+        android:id="@+id/btnNext"
+        android:layout_width="18dp"
+        android:layout_height="match_parent"
+        android:text="›"
+        android:textColor="#FFE53935"
+        android:textSize="16sp"
+        android:background="#FFF5F5F5"
+        android:clickable="true" />
 </LinearLayout>

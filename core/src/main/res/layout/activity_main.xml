@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -25,21 +26,15 @@
                 android:textStyle="bold" />
 
             <!-- 接口版专属：AI 入口（点击打开接口服务）；标准版隐藏 -->
-            <TextView
+            <ImageButton
                 android:id="@+id/btnApi"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:background="#1A1565C0"
-                android:clickable="true"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp"
-                android:text="AI"
-                android:textColor="#FF1565C0"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="接口服务（AI）"
+                android:src="@drawable/ic_flat_api"
+                android:tint="?attr/colorPrimary"
                 android:visibility="gone" />
 
             <ImageButton
@@ -48,7 +43,8 @@
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="从日历导入"
-                android:src="@android:drawable/ic_menu_upload" />
+                android:src="@drawable/ic_flat_import"
+                android:tint="?attr/colorPrimary" />
 
             <ImageButton
                 android:id="@+id/btnSettings"
@@ -57,7 +53,8 @@
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="勿扰时段设置"
-                android:src="@android:drawable/ic_menu_manage" />
+                android:src="@drawable/ic_flat_settings"
+                android:tint="?attr/colorPrimary" />
 
             <!-- 关于：作者信息、项目主页、版本号 -->
             <ImageButton
@@ -67,7 +64,8 @@
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="关于本应用"
-                android:src="@android:drawable/ic_menu_info_details" />
+                android:src="@drawable/ic_flat_about"
+                android:tint="?attr/colorPrimary" />
         </LinearLayout>
 
         <TextView

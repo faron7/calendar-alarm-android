@@ -93,13 +93,13 @@ public final class AiApiBridge implements ApiBridge {
 
     // ==================== 按钮与弹窗 ====================
 
-    /** AI 按钮是顶部小「AI」标识：接口运行中/锁定时变绿，空闲时保持蓝色 */
+    /** AI 按钮是顶部扁平图标：接口运行中/锁定时变绿，空闲时主题蓝（与布局 tint 一致） */
     private void syncButton() {
         if (button == null || host == null) return;
         if (host.isFinishing() || host.isDestroyed()) return;
         boolean busy = ApiLock.isLocked() || ApiServer.get(host).isRunning();
-        button.setBackgroundColor(busy ? 0x1A2E7D32 : 0x1A1565C0);
-        ((TextView) button).setTextColor(busy ? 0xFF2E7D32 : 0xFF1565C0);
+        ((android.widget.ImageView) button).setImageTintList(android.content.res.ColorStateList.valueOf(
+                busy ? 0xFF2E7D32 : 0xFF1565C0));
     }
 
     private void syncKeepScreenOn(Activity host) {

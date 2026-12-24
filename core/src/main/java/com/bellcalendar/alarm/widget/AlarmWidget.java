@@ -18,7 +18,8 @@ import java.util.Locale;
 
 /**
  * 横向长条小组件（4 列 × 1 行）：每列显示一条提醒（时间+事项），
- * ‹ › 按钮翻页查看全部提醒。页码按小组件实例 id 存 SharedPreferences。
+ * 左右两侧各一条整高翻页竖条（‹ ›）翻页查看全部提醒，底部无翻页条。
+ * 页码按小组件实例 id 存 SharedPreferences。
  */
 public class AlarmWidget {
 

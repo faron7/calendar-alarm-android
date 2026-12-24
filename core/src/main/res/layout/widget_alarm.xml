@@ -73,7 +73,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_vertical"
+                android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
                 android:paddingTop="3dp"
@@ -98,7 +98,8 @@
                     android:text="开会"
                     android:textColor="#FF212121"
                     android:textSize="10sp"
-                    android:gravity="start"
+                    android:gravity="start|center_vertical"
+                    android:minLines="2"
                     android:maxLines="2"
                     android:ellipsize="end" />
             </LinearLayout>
@@ -109,7 +110,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_vertical"
+                android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
                 android:paddingTop="3dp"
@@ -134,7 +135,8 @@
                     android:text="交论文"
                     android:textColor="#FF212121"
                     android:textSize="10sp"
-                    android:gravity="start"
+                    android:gravity="start|center_vertical"
+                    android:minLines="2"
                     android:maxLines="2"
                     android:ellipsize="end" />
             </LinearLayout>
@@ -145,7 +147,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_vertical"
+                android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
                 android:paddingTop="3dp"
@@ -170,7 +172,8 @@
                     android:text=""
                     android:textColor="#FF212121"
                     android:textSize="10sp"
-                    android:gravity="start"
+                    android:gravity="start|center_vertical"
+                    android:minLines="2"
                     android:maxLines="2"
                     android:ellipsize="end" />
             </LinearLayout>
@@ -181,7 +184,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_vertical"
+                android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
                 android:paddingTop="3dp"
@@ -206,7 +209,8 @@
                     android:text=""
                     android:textColor="#FF212121"
                     android:textSize="10sp"
-                    android:gravity="start"
+                    android:gravity="start|center_vertical"
+                    android:minLines="2"
                     android:maxLines="2"
                     android:ellipsize="end" />
             </LinearLayout>

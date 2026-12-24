@@ -14,7 +14,7 @@
         android:layout_height="match_parent"
         android:text="‹"
         android:textColor="#FFE53935"
-        android:textSize="16sp"
+        android:textSize="18sp"
         android:background="#FFF5F5F5"
         android:clickable="true" />
 
@@ -38,14 +38,20 @@
         android:paddingBottom="2dp">
 
         <TextView
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/widget_red_dot" />
+
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="近期日程"
             android:textColor="#FFD32F2F"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold"
-            android:gravity="center" />
+            android:gravity="start|center_vertical" />
 
         <TextView
             android:id="@+id/tvPage"
@@ -53,7 +59,7 @@
             android:layout_height="wrap_content"
             android:text="1/1"
             android:textColor="#FF90A4AE"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 
     <!-- 4 列日程（横向长条：每列时间+事项，底色由代码随机浅色填充） -->
@@ -78,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:text="12-12 14:30"
                 android:textColor="#FFD32F2F"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true" />
@@ -90,9 +96,9 @@
                 android:layout_marginTop="2dp"
                 android:text="开会"
                 android:textColor="#FF212121"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:gravity="center"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:ellipsize="end" />
         </LinearLayout>
 
@@ -111,7 +117,7 @@
                 android:layout_height="wrap_content"
                 android:text="12-13 09:00"
                 android:textColor="#FFD32F2F"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true" />
@@ -123,9 +129,9 @@
                 android:layout_marginTop="2dp"
                 android:text="交论文"
                 android:textColor="#FF212121"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:gravity="center"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:ellipsize="end" />
         </LinearLayout>
 
@@ -144,7 +150,7 @@
                 android:layout_height="wrap_content"
                 android:text=""
                 android:textColor="#FFD32F2F"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true" />
@@ -156,9 +162,9 @@
                 android:layout_marginTop="2dp"
                 android:text=""
                 android:textColor="#FF212121"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:gravity="center"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:ellipsize="end" />
         </LinearLayout>
 
@@ -177,7 +183,7 @@
                 android:layout_height="wrap_content"
                 android:text=""
                 android:textColor="#FFD32F2F"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true" />
@@ -189,9 +195,9 @@
                 android:layout_marginTop="2dp"
                 android:text=""
                 android:textColor="#FF212121"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:gravity="center"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:ellipsize="end" />
         </LinearLayout>
     </LinearLayout>
@@ -205,7 +211,7 @@
         android:layout_height="match_parent"
         android:text="›"
         android:textColor="#FFE53935"
-        android:textSize="16sp"
+        android:textSize="18sp"
         android:background="#FFF5F5F5"
         android:clickable="true" />
 </LinearLayout>

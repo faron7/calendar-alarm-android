@@ -40,16 +40,25 @@ public class AlarmWidget {
         for (int id : ids) updateOne(c, m, id);
     }
 
+    /** 全部未完成提醒的总页数（每页 4 条，至少 1 页）——Provider 翻页取模用 */
+    public static int totalPages(Context c) {
+        int n = 0;
+        for (AlarmStore.Alarm a : AlarmStore.sorted(c)) {
+            if (!a.completed) n++;
+        }
+        return Math.max(1, (int) Math.ceil(n / (double) PAGE_SIZE));
+    }
+
     private static void updateOne(Context c, AppWidgetManager m, int widgetId) {
         List<AlarmStore.Alarm> upcoming = new java.util.ArrayList<>();
         for (AlarmStore.Alarm a : AlarmStore.sorted(c)) {
             if (!a.completed) upcoming.add(a);
         }
-        int totalPages = Math.max(1, (int) Math.ceil(upcoming.size() / (double) PAGE_SIZE));
+        int totalPages = totalPages(c);
         SharedPreferences sp = c.getSharedPreferences(PREFS, 0);
         int page = sp.getInt("w" + widgetId, 0);
-        if (page >= totalPages) page = totalPages - 1;
-        if (page < 0) page = 0;
+        // 页码归一（循环翻页 + 防御老数据/异常页码）：负数、超界都拉回有效区间
+        page = ((page % totalPages) + totalPages) % totalPages;
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_alarm);
 

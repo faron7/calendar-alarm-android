@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bg_page_next：小组件翻页竖条（左下/右下圆角） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFF5F5F5" />
+    <corners android:bottomRightRadius="12dp" />
+</shape>

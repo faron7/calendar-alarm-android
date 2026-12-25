@@ -83,7 +83,7 @@
             android:text="‹"
             android:textColor="#FFE53935"
             android:textSize="18sp"
-            android:background="#FFF5F5F5"
+            android:background="@drawable/bg_page_prev"
             android:clickable="true" />
 
         <LinearLayout
@@ -248,7 +248,7 @@
             android:text="›"
             android:textColor="#FFE53935"
             android:textSize="18sp"
-            android:background="#FFF5F5F5"
+            android:background="@drawable/bg_page_next"
             android:clickable="true" />
     </LinearLayout>
 </LinearLayout>

@@ -52,7 +52,8 @@ public class EditActivity extends AppCompatActivity {
     private EditText etTitle, etNote;
     private Button btnRingtone;
     private CheckBox cbActive, cbVibrate, cbMonthly, cbImportant;
-    private Button btnReset;
+    private Button btnResetDelete;
+    private View btnBack, btnBackHeader;   // Footer「返回」+ Header 返回箭头
     private TextView tvPageTitle;
     private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
     private boolean isNew;   // true=新建页（只显示重置），false=编辑页（显示删除）
@@ -96,12 +97,13 @@ public class EditActivity extends AppCompatActivity {
         cbImportant = findViewById(R.id.cbImportant);
         spSnooze = findViewById(R.id.spSnooze);
         spSnoozeTimes = findViewById(R.id.spSnoozeTimes);
-        btnReset = findViewById(R.id.btnReset);
+        btnResetDelete = findViewById(R.id.btnResetDelete);
+        btnBack = findViewById(R.id.btnBack);
+        btnBackHeader = findViewById(R.id.btnBackHeader);
         tvPageTitle = findViewById(R.id.tvPageTitle);
 
-        // 新建页：只显示「重置」（没有旧数据可删）；编辑页：只显示「删除」
-        findViewById(R.id.btnDelete).setVisibility(isNew ? View.GONE : View.VISIBLE);
-        btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
+        // 新建页显示「重置」（没有旧数据可删）；编辑页显示「删除」
+        btnResetDelete.setText(isNew ? "重置" : "删除");
         tvPageTitle.setText(isNew ? "新建提醒" : "编辑提醒");
         // 新建页：一条时间都不显示（Alarm 构造函数会把 triggerAt=0 塞进列表，这里必须传 null）
         seedTimeRows(isNew ? null : alarm.triggerAtList);
@@ -148,8 +150,12 @@ public class EditActivity extends AppCompatActivity {
         });
         btnRingtone.setOnClickListener(v -> pickRingtone());
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
-        findViewById(R.id.btnDelete).setOnClickListener(v -> confirmDelete());
-        btnReset.setOnClickListener(v -> confirmReset());
+        btnResetDelete.setOnClickListener(v -> {
+            if (isNew) confirmReset();
+            else confirmDelete();
+        });
+        btnBack.setOnClickListener(v -> finish());
+        btnBackHeader.setOnClickListener(v -> finish());
         findViewById(R.id.btnAddTime).setOnClickListener(v -> pickDateTimeForNew());
     }
 

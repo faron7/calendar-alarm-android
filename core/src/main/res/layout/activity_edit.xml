@@ -1,217 +1,272 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 新建/编辑提醒：Header（返回+应用名，与首页同风格）+ 页面标题 + 可滚动内容 + Footer（重置/删除、返回、保存） -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
-
-<LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <TextView
-        android:id="@+id/tvPageTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="新建提醒"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="事项名称"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <EditText
-        android:id="@+id/etTitle"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:hint="比如：开会、交论文、取快递"
-        android:inputType="text"
-        android:maxLength="30"
-        android:maxLines="1" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="备注（可选）"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <EditText
-        android:id="@+id/etNote"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="44dp"
-        android:gravity="top|start"
-        android:hint="补充说明（可换行，写多长框就自动变多高）"
-        android:importantForAutofill="no"
-        android:inputType="textMultiLine|textCapSentences"
-        android:lineSpacingExtra="2dp"
-        android:maxLength="100"
-        android:padding="12dp"
-        android:scrollHorizontally="false" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="提醒时间（勾选下面「每月循环」后每月都响）"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:id="@+id/timeRows"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
-
-    <Button
-        android:id="@+id/btnAddTime"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_marginTop="8dp"
-        android:text="+ 添加提醒时间（最多 5 个）" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="点「+」添加提醒时间；短按整行修改，长按整行删除（最多 5 个）"
-        android:textColor="#FF90A4AE"
-        android:textSize="11sp" />
-
-    <CheckBox
-        android:id="@+id/cbMonthly"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="每月循环" />
-
-    <CheckBox
-        android:id="@+id/cbImportant"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:checked="true"
-        android:text="重要提醒（静音 / 免打扰时也响）" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="确认勾选，系统日历里的这条日程也会打开「重要提醒」开关；取消勾选则改为普通提醒"
-        android:textColor="#FF90A4AE"
-        android:textSize="11sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="贪睡间隔（未处理时多久后再响）"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <Spinner
-        android:id="@+id/spSnooze"
-        android:layout_width="match_parent"
-        android:layout_height="46dp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="贪睡次数（未处理时再响几次）"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <Spinner
-        android:id="@+id/spSnoozeTimes"
-        android:layout_width="match_parent"
-        android:layout_height="46dp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="说明：间隔和次数都选「从不」则只响一次"
-        android:textColor="#FF90A4AE"
-        android:textSize="11sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="铃声"
-        android:textColor="#FF455A64"
-        android:textSize="13sp" />
-
-    <Button
-        android:id="@+id/btnRingtone"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:text="系统默认闹铃" />
-
-    <CheckBox
-        android:id="@+id/cbVibrate"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="振动" />
-
-    <CheckBox
-        android:id="@+id/cbActive"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:checked="true"
-        android:text="启用这条提醒"
-        android:textColor="#FF212121"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="关闭后这条提醒不会响，也不会同步到系统日历（已有的日程会被删除）"
-        android:textColor="#FF90A4AE"
-        android:textSize="11sp" />
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
 
-        <Button
-            android:id="@+id/btnDelete"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:text="删除" />
+        <!-- Header：与首页同风格（返回箭头 + 应用名，22sp 加粗主题色） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <Button
-            android:id="@+id/btnReset"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:text="重置" />
+            <ImageButton
+                android:id="@+id/btnBackHeader"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="返回"
+                android:src="@android:drawable/ic_menu_revert"
+                android:tint="?attr/colorPrimary" />
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="日历闹钟"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 页面标题：新建提醒 / 编辑提醒 -->
+        <TextView
+            android:id="@+id/tvPageTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="新建提醒"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <!-- 内容（可滚动） -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:text="保存" />
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="事项名称"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:hint="比如：开会、交论文、取快递"
+                    android:inputType="text"
+                    android:maxLength="30"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="备注（可选）"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:gravity="top|start"
+                    android:hint="补充说明（可换行，写多长框就自动变多高）"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLength="100"
+                    android:padding="12dp"
+                    android:scrollHorizontally="false" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="提醒时间（勾选下面「每月循环」后每月都响）"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/timeRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <Button
+                    android:id="@+id/btnAddTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:text="+ 添加提醒时间（最多 5 个）" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="点「+」添加提醒时间；短按整行修改，长按整行删除（最多 5 个）"
+                    android:textColor="#FF90A4AE"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/cbMonthly"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="每月循环" />
+
+                <CheckBox
+                    android:id="@+id/cbImportant"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:checked="true"
+                    android:text="重要提醒（静音 / 免打扰时也响）" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="确认勾选，系统日历里的这条日程也会打开「重要提醒」开关；取消勾选则改为普通提醒"
+                    android:textColor="#FF90A4AE"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="贪睡间隔（未处理时多久后再响）"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <Spinner
+                    android:id="@+id/spSnooze"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="贪睡次数（未处理时再响几次）"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <Spinner
+                    android:id="@+id/spSnoozeTimes"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="说明：间隔和次数都选「从不」则只响一次"
+                    android:textColor="#FF90A4AE"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="铃声"
+                    android:textColor="#FF455A64"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnRingtone"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="系统默认闹铃" />
+
+                <CheckBox
+                    android:id="@+id/cbVibrate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="振动" />
+
+                <CheckBox
+                    android:id="@+id/cbActive"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:checked="true"
+                    android:text="启用这条提醒"
+                    android:textColor="#FF212121"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="关闭后这条提醒不会响，也不会同步到系统日历（已有的日程会被删除）"
+                    android:textColor="#FF90A4AE"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Footer：重置/删除（按新建/编辑切换）、返回、保存 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <Button
+                android:id="@+id/btnResetDelete"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:backgroundTint="#FF78909C"
+                android:text="重置"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnBack"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="#FF90A4AE"
+                android:text="返回"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="#FF1565C0"
+                android:text="保存"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
-</ScrollView>
+</FrameLayout>

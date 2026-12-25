@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 横向长条小组件（4×1）：事不忘风格卡片式 —— 圆角白卡 + 红点标题行 + 计数徽章 + 分隔线
+     + 4 列浅色圆角卡片（每列：月-日 时:分 + 事项名）+ 左右两侧整高翻页竖条
+     注意：RemoteViews 仅支持白名单控件（TextView/Button/ImageView/LinearLayout 等） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
     android:orientation="vertical"
-    android:background="#FFFFFFFF"
-    android:layout_margin="1dp">
+    android:padding="4dp">
 
-    <!-- 顶部标题条：单独占满整行（左右翻页竖条只在下方内容行），红点 +「近期日程」居左 + 页码 -->
+    <!-- 头部：红点 +「近期日程」居左，右侧计数徽章（事不忘风格） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="#FFF5F5F5"
         android:paddingStart="6dp"
         android:paddingEnd="6dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp">
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp">
 
         <TextView
             android:layout_width="6dp"
@@ -36,13 +38,36 @@
             android:gravity="start|center_vertical" />
 
         <TextView
+            android:id="@+id/tvCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_widget_count"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:text="0项"
+            android:textColor="#FFFFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/tvPage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:text="1/1"
             android:textColor="#FF90A4AE"
             android:textSize="10sp" />
     </LinearLayout>
+
+    <!-- 分隔线（RemoteViews 不支持原生 View，用 TextView 模拟） -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="3dp"
+        android:background="#FFE8EAF0" />
 
     <!-- 下方内容行：左翻页竖条 + 4 列日程 + 右翻页竖条 -->
     <LinearLayout
@@ -76,8 +101,8 @@
                 android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:id="@+id/time0"
@@ -94,9 +119,9 @@
                     android:id="@+id/title0"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:text="开会"
-                    android:textColor="#FF212121"
+                    android:textColor="#FF37474F"
                     android:textSize="10sp"
                     android:gravity="start|center_vertical"
                     android:minLines="2"
@@ -113,8 +138,8 @@
                 android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:id="@+id/time1"
@@ -131,9 +156,9 @@
                     android:id="@+id/title1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:text="交论文"
-                    android:textColor="#FF212121"
+                    android:textColor="#FF37474F"
                     android:textSize="10sp"
                     android:gravity="start|center_vertical"
                     android:minLines="2"
@@ -150,8 +175,8 @@
                 android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:id="@+id/time2"
@@ -168,9 +193,9 @@
                     android:id="@+id/title2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:text=""
-                    android:textColor="#FF212121"
+                    android:textColor="#FF37474F"
                     android:textSize="10sp"
                     android:gravity="start|center_vertical"
                     android:minLines="2"
@@ -187,8 +212,8 @@
                 android:gravity="top|start"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:id="@+id/time3"
@@ -205,9 +230,9 @@
                     android:id="@+id/title3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:text=""
-                    android:textColor="#FF212121"
+                    android:textColor="#FF37474F"
                     android:textSize="10sp"
                     android:gravity="start|center_vertical"
                     android:minLines="2"

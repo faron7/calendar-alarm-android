@@ -27,8 +27,10 @@ import com.bellcalendar.alarm.R;
 import com.bellcalendar.alarm.spi.ApiBridge;
 import com.bellcalendar.alarm.spi.ApiBridges;
 import com.bellcalendar.alarm.spi.ApiLock;
+import com.bellcalendar.alarm.spi.UpdateBridges;
 import com.bellcalendar.alarm.util.AlarmScheduler;
 import com.bellcalendar.alarm.util.AlarmStore;
+import com.bellcalendar.alarm.util.DndUtil;
 import com.bellcalendar.alarm.util.SystemCalendarUtil;
 
 import androidx.core.app.ActivityCompat;
@@ -53,7 +55,7 @@ public class EditActivity extends AppCompatActivity {
     private Button btnRingtone;
     private CheckBox cbActive, cbVibrate, cbMonthly, cbImportant;
     private Button btnResetDelete;
-    private View btnBack, btnBackHeader;   // Footer「返回」+ Header 返回箭头
+    private View btnBack;   // Footer「返回」
     private TextView tvPageTitle;
     private LinearLayout timeRows;   // 提醒时间行容器（0~5 行，新建页默认空）
     private boolean isNew;   // true=新建页（只显示重置），false=编辑页（显示删除）
@@ -99,7 +101,6 @@ public class EditActivity extends AppCompatActivity {
         spSnoozeTimes = findViewById(R.id.spSnoozeTimes);
         btnResetDelete = findViewById(R.id.btnResetDelete);
         btnBack = findViewById(R.id.btnBack);
-        btnBackHeader = findViewById(R.id.btnBackHeader);
         tvPageTitle = findViewById(R.id.tvPageTitle);
 
         // 新建页显示「重置」（没有旧数据可删）；编辑页显示「删除」
@@ -155,7 +156,11 @@ public class EditActivity extends AppCompatActivity {
             else confirmDelete();
         });
         btnBack.setOnClickListener(v -> finish());
-        btnBackHeader.setOnClickListener(v -> finish());
+        // Header 右上角三个按钮（与首页统一）：从日历导入 / 勿扰时段 / 关于
+        findViewById(R.id.btnImport).setOnClickListener(v ->
+                startActivity(new Intent(this, ImportActivity.class)));
+        findViewById(R.id.btnSettings).setOnClickListener(v -> showSettings());
+        findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
         findViewById(R.id.btnAddTime).setOnClickListener(v -> pickDateTimeForNew());
     }
 
@@ -567,5 +572,123 @@ public class EditActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    // ==================== Header 右上角三按钮（与首页统一） ====================
+
+    /** 勿扰时段设置：与首页 showSettings 相同逻辑 */
+    private void showSettings() {
+        final android.widget.CheckBox cb = new android.widget.CheckBox(this);
+        cb.setText("勿扰时段（深夜只振动、不响铃）");
+        cb.setChecked(DndUtil.enabled(this));
+        final android.widget.TextView tvTime = new android.widget.TextView(this);
+        tvTime.setText("当前时段：" + DndUtil.start(this) + " ~ " + DndUtil.end(this));
+        tvTime.setPadding(40, 20, 40, 10);
+        final android.widget.TextView tvVer = new android.widget.TextView(this);
+        tvVer.setText("当前版本：" + versionText());
+        tvVer.setPadding(40, 10, 40, 10);
+        tvVer.setTextSize(12);
+        tvVer.setTextColor(0xFF90A4AE);
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.addView(cb);
+        box.addView(tvTime);
+        box.addView(tvVer);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("勿扰时段设置")
+                .setView(box)
+                .setPositiveButton("保存时段...",
+                        (d, w) -> pickDndTimes(cb.isChecked()))
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    /** 关于：与首页 showAbout 相同逻辑（作者信息、版本号、检查更新、许可证） */
+    private static final String PROJECT_URL = "https://github.com/faron7/calendar-alarm-android";
+
+    private void showAbout() {
+        View box = getLayoutInflater().inflate(R.layout.dialog_about, null);
+        ((TextView) box.findViewById(R.id.tvAboutVer)).setText(versionText());
+        box.findViewById(R.id.tvAboutEdition)
+                .setVisibility(ApiBridges.get() != null ? View.VISIBLE : View.GONE);
+        box.findViewById(R.id.tvAboutGithub).setOnClickListener(v -> openUrl(PROJECT_URL));
+        box.findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> {
+            if (UpdateBridges.available()) {
+                UpdateBridges.check(this, false);
+            } else {
+                openUrl(PROJECT_URL + "/releases");
+            }
+        });
+        box.findViewById(R.id.btnLicense).setOnClickListener(v -> {
+            StringBuilder sb = new StringBuilder();
+            try (java.io.InputStream in = getResources().openRawResource(R.raw.license);
+                 java.io.BufferedReader br = new java.io.BufferedReader(
+                         new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            } catch (Exception ignored) {}
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("开源许可（MIT）")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("好的", null)
+                    .show();
+        });
+        new android.app.AlertDialog.Builder(this)
+                .setView(box)
+                .show();
+    }
+
+    /** 勿扰时段起止时间选择（两个 TimePickerDialog 串联） */
+    private void pickDndTimes(final boolean enable) {
+        final String start0 = DndUtil.start(this);
+        final String end0 = DndUtil.end(this);
+        int sh = parseInt(start0, 23), sm = parseMin(start0, 0);
+        int eh = parseInt(end0, 7), em = parseMin(end0, 0);
+        new android.app.TimePickerDialog(this, (v, h, m) -> {
+            final String start = pad(h) + ":" + pad(m);
+            new android.app.TimePickerDialog(this, (v2, h2, m2) -> {
+                String end = pad(h2) + ":" + pad(m2);
+                DndUtil.save(this, enable, start, end);
+                Toast.makeText(this, "勿扰时段已保存：" + start + " ~ " + end,
+                        Toast.LENGTH_SHORT).show();
+            }, eh, em, true).show();
+        }, sh, sm, true).show();
+    }
+
+    /** 版本号文字，如 v3.32（22） */
+    private String versionText() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+            return "v" + pi.versionName + "（" + pi.versionCode + "）";
+        } catch (Exception e) {
+            return "未知";
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "没有找到可用的浏览器\n" + url, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static int parseInt(String hm, int def) {
+        if (hm != null && hm.length() >= 2) {
+            try { return Integer.parseInt(hm.substring(0, 2)); } catch (Exception ignored) {}
+        }
+        return def;
+    }
+
+    private static int parseMin(String hm, int def) {
+        if (hm != null && hm.length() >= 5) {
+            try { return Integer.parseInt(hm.substring(3, 5)); } catch (Exception ignored) {}
+        }
+        return def;
+    }
+
+    private static String pad(int v) {
+        return v < 10 ? "0" + v : String.valueOf(v);
     }
 }

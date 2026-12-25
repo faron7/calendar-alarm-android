@@ -10,21 +10,12 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <!-- Header：与首页同风格（返回箭头 + 应用名，22sp 加粗主题色） -->
+        <!-- Header：与首页统一风格（应用名居左无返回箭头 + 右上角三个按钮：从日历导入 / 勿扰时段 / 关于） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
-
-            <ImageButton
-                android:id="@+id/btnBackHeader"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="返回"
-                android:src="@android:drawable/ic_menu_revert"
-                android:tint="?attr/colorPrimary" />
 
             <TextView
                 android:layout_width="0dp"
@@ -34,6 +25,35 @@
                 android:textColor="?attr/colorPrimary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnImport"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="从日历导入"
+                android:src="@drawable/ic_flat_import"
+                android:tint="?attr/colorPrimary" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="勿扰时段设置"
+                android:src="@drawable/ic_flat_settings"
+                android:tint="?attr/colorPrimary" />
+
+            <ImageButton
+                android:id="@+id/btnAbout"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="关于本应用"
+                android:src="@drawable/ic_flat_about"
+                android:tint="?attr/colorPrimary" />
         </LinearLayout>
 
         <!-- 页面标题：新建提醒 / 编辑提醒 -->
@@ -227,7 +247,7 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- Footer：重置/删除（按新建/编辑切换）、返回、保存 -->
+        <!-- Footer：返回、保存、重置/删除（按新建/编辑切换） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -236,21 +256,10 @@
             android:gravity="center_vertical">
 
             <Button
-                android:id="@+id/btnResetDelete"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:backgroundTint="#FF78909C"
-                android:text="重置"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp" />
-
-            <Button
                 android:id="@+id/btnBack"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
                 android:backgroundTint="#FF90A4AE"
                 android:text="返回"
                 android:textColor="#FFFFFFFF"
@@ -267,6 +276,17 @@
                 android:textColor="#FFFFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnResetDelete"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="#FF78909C"
+                android:text="重置"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
